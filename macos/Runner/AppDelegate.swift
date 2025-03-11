@@ -62,7 +62,13 @@ class AppDelegate: FlutterAppDelegate {
     super.applicationDidFinishLaunching(aNotification)
   }
 
-
+  override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // Show the popover when the Dock icon is clicked
+        if let statusBarController = statusBarController {
+            statusBarController.showPopover(self)
+        }
+        return true
+    }
       // Action to exit the app
 
 }
