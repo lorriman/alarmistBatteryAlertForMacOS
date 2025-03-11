@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter/services.dart';
@@ -42,7 +43,7 @@ void main() async {
     ),
   );
 */
-  runApp(const BatteryMonitorAppRoot());
+  runApp(const MyApp());
 
   //const platform = MethodChannel('com.example/macos');
   //await platform.invokeMethod('closeInitialWindow');
@@ -55,6 +56,44 @@ class BatteryMonitorAppRoot extends StatelessWidget {
   Widget build(BuildContext context) {
     return const CupertinoApp(
       home: BatteryMonitorApp(),
+    );
+  }
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Alarmist Battery Alert',
+      theme: ThemeData(
+        // Light theme (optional, can be customized further)
+        brightness: Brightness.light,
+        cupertinoOverrideTheme: const CupertinoThemeData(
+          brightness: Brightness.light,
+          primaryColor: CupertinoColors.activeBlue,
+          applyThemeToAll: true,
+          scaffoldBackgroundColor: CupertinoColors.extraLightBackgroundGray,
+        ),
+      ),
+      darkTheme: ThemeData(
+        // Dark theme (optional, can be customized further)
+        brightness: Brightness.dark,
+        cupertinoOverrideTheme: const CupertinoThemeData(
+          brightness: Brightness.dark,
+          primaryColor: CupertinoColors.activeBlue,
+          applyThemeToAll: true,
+          scaffoldBackgroundColor: CupertinoColors.darkBackgroundGray,
+        ),
+      ),
+      themeMode: ThemeMode.system, // Follows system theme
+      home: const CupertinoApp(
+        color: CupertinoColors.activeOrange,
+        theme: CupertinoThemeData(primaryColor: CupertinoColors.activeOrange),
+        home: BatteryMonitorApp(),
+      ),
+      debugShowCheckedModeBanner: false,
     );
   }
 }

@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' as material; // For ThemeData
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
-//import 'package:battery_monitor/battery_monitor.dart'; // Assumes battery_monitor.dart is in lib/
 import 'settings_page.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
@@ -35,7 +36,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   String? _highChargePath;
   String? _lowChargePath;
   int? _prevBatteryLevel;
-  //StreamSubscription<BatteryInfo>? _batterySubscription;
   final Battery _battery = Battery();
   BatteryState? _batteryState;
   StreamSubscription<BatteryState>? _batteryStateSubscription;
@@ -75,7 +75,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   }
 
   void _updateBatteryState(BatteryState state) async {
-//    if (_batteryState == state) return;
     _batteryState = state;
     _isConnected = {BatteryState.charging, BatteryState.connectedNotCharging}
         .contains(state);
@@ -97,7 +96,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     _prevBatteryLevel = _batteryLevel;
 
     if (_isConnected) {
-      // High charge logic (when charger is connected)
       if (_batteryLevel >= _highChargeLevel) {
         _playHighChargeAudio();
       } else if (_highPingEnabled &&
@@ -106,10 +104,9 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           delta > 0) {
         _playHighPing();
       } else {
-        _stopAudio(); // Stops low charge audio when charger is plugged in
+        _stopAudio();
       }
     } else {
-      // Low charge logic (when charger is disconnected)
       if (_batteryLevel <= _lowChargeLevel) {
         _playLowChargeAudio();
       } else if (_lowPingEnabled &&
@@ -118,7 +115,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           delta < 0) {
         _playLowPing();
       } else {
-        _stopAudio(); // Stops high charge audio when charger is unplugged
+        _stopAudio();
       }
     }
   }
@@ -181,9 +178,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   @override
   void dispose() {
     TrayManager.instance.removeListener(this);
-    if (_batteryStateSubscription != null) {
-      _batteryStateSubscription!.cancel();
-    }
+    _batteryStateSubscription?.cancel();
     _alertPlayer.dispose();
     _pingPlayer.dispose();
     super.dispose();
@@ -191,94 +186,126 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   @override
   Widget build(BuildContext context) {
-    return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          child: const Icon(
-            CupertinoIcons.power,
-            color: CupertinoColors.systemRed,
+    return Theme(
+      data: material.Theme.of(context).brightness == material.Brightness.dark
+          ? _darkTheme()
+          : _lightTheme(),
+      child: CupertinoPageScaffold(
+        backgroundColor: CupertinoTheme.of(context).scaffoldBackgroundColor,
+        navigationBar: CupertinoNavigationBar(
+          backgroundColor: CupertinoTheme.of(context).barBackgroundColor,
+          leading: CupertinoButton(
+            padding: EdgeInsets.zero,
+            child: Icon(
+              CupertinoIcons.power,
+              color: CupertinoColors.systemRed,
+            ),
+            onPressed: () {
+              exit(0);
+            },
           ),
-          onPressed: () {
-            exit(0); //windowManager.close();
-          },
-        ),
-        middle: const Text('Alarmist Battery Alert'),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          child: const Icon(CupertinoIcons.settings),
-          onPressed: () => Navigator.of(context).push(
-            CupertinoPageRoute(
-              builder: (_) => SettingsPage(
-                onHighChargePathChanged: (path) =>
-                    setState(() => _highChargePath = path),
-                onLowChargePathChanged: (path) =>
-                    setState(() => _lowChargePath = path),
-                playDefaultHigh: () => _playHighChargeAudio(loop: false),
-                playDefaultLow: () => _playLowChargeAudio(loop: false),
+          middle: Text(
+            'Alarmist Battery Alert',
+            style: CupertinoTheme.of(context).textTheme.navTitleTextStyle,
+          ),
+          trailing: CupertinoButton(
+            padding: EdgeInsets.zero,
+            child: Icon(
+              CupertinoIcons.settings,
+              color: CupertinoTheme.of(context).primaryColor,
+            ),
+            onPressed: () => Navigator.of(context).push(
+              CupertinoPageRoute(
+                builder: (_) => SettingsPage(
+                  onHighChargePathChanged: (path) =>
+                      setState(() => _highChargePath = path),
+                  onLowChargePathChanged: (path) =>
+                      setState(() => _lowChargePath = path),
+                  playDefaultHigh: () => _playHighChargeAudio(loop: false),
+                  playDefaultLow: () => _playLowChargeAudio(loop: false),
+                ),
               ),
             ),
           ),
         ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              // Battery status section
-              _buildBatteryStatusSection(),
-
-              const SizedBox(height: 40),
-
-              // Charge threshold controls
-              _buildChargeThresholdControls(),
-
-              const Spacer(),
-
-              // Action buttons
-              _buildActionButtons(),
-            ],
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                _buildBatteryStatusSection(),
+                const SizedBox(height: 40),
+                _buildChargeThresholdControls(),
+                const Spacer(),
+                _buildActionButtons(),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-// Battery status display
+  material.ThemeData _lightTheme() {
+    return material.ThemeData(
+      brightness: material.Brightness.light,
+      primaryColor: CupertinoColors.activeBlue,
+      scaffoldBackgroundColor: CupertinoColors.extraLightBackgroundGray,
+      textTheme: const material.TextTheme(
+        headlineSmall: TextStyle(
+          //1 fontSize: 36,
+          fontWeight: FontWeight.bold,
+          color: CupertinoColors.black,
+        ),
+        bodyMedium: TextStyle(color: CupertinoColors.systemGrey),
+      ),
+    );
+  }
+
+  material.ThemeData _darkTheme() {
+    return material.ThemeData(
+      brightness: material.Brightness.dark,
+      primaryColor: CupertinoColors.activeBlue,
+      scaffoldBackgroundColor: CupertinoColors.darkBackgroundGray,
+      textTheme: const material.TextTheme(
+        headlineSmall: TextStyle(
+          //1 fontSize: 36,
+          fontWeight: FontWeight.bold,
+          color: CupertinoColors.white,
+        ),
+        bodyMedium: TextStyle(color: CupertinoColors.systemGrey2),
+      ),
+    );
+  }
+
   Widget _buildBatteryStatusSection() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20),
       width: double.infinity,
       decoration: BoxDecoration(
-        color: CupertinoColors.systemGrey6,
+        color: CupertinoTheme.of(context).barBackgroundColor,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         children: [
           Text(
             '$_batteryLevel%',
-            style: const TextStyle(
-              fontSize: 36,
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
           Text(
             '${_isConnected ? "Connected" : "Disconnected"}, ${_isCharging ? "Charging" : "Discharging"}',
-            style: const TextStyle(color: CupertinoColors.systemGrey),
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
       ),
     );
   }
 
-// Charge threshold controls section
   Widget _buildChargeThresholdControls() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // High charge threshold
         _buildThresholdControl(
           pingText: 'ping 5% before',
           title: 'High Charge Threshold',
@@ -299,10 +326,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             });
           },
         ),
-
         const SizedBox(height: 30),
-
-        // Low charge threshold
         _buildThresholdControl(
           pingText: 'boing 5% before',
           title: 'Low Charge Threshold',
@@ -327,7 +351,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     );
   }
 
-// Individual threshold control
   Widget _buildThresholdControl({
     required String title,
     required int value,
@@ -343,7 +366,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             '$title: $value%',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: TextStyle(
+              //1 fontWeight: FontWeight.w600,
+              color: CupertinoTheme.of(context).textTheme.textStyle.color,
+            ),
           ),
         ),
         CupertinoSlider(
@@ -352,16 +378,23 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           max: 100,
           divisions: 100,
           onChanged: onChangedValue,
+          activeColor: CupertinoTheme.of(context).primaryColor,
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(pingText),
+              Text(
+                pingText,
+                style: TextStyle(
+                  color: CupertinoTheme.of(context).textTheme.textStyle.color,
+                ),
+              ),
               CupertinoSwitch(
                 value: pingEnabled,
                 onChanged: onChangedSwitch,
+                activeColor: CupertinoTheme.of(context).primaryColor,
               ),
             ],
           ),
@@ -370,7 +403,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     );
   }
 
-// Action buttons section
   Widget _buildActionButtons() {
     return Column(
       children: [
@@ -387,156 +419,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           ),
         ),
         const SizedBox(height: 16),
-        /* SizedBox(
-          width: double.infinity,
-          child: CupertinoButton.filled(
-            child: const Text('Start on Login'),
-            onPressed: () async {
-              PackageInfo packageInfo = await PackageInfo.fromPlatform();
-              launchAtStartup.setup(
-                appName: packageInfo.appName,
-                appPath: Platform.resolvedExecutable,
-              );
-              await launchAtStartup.enable();
-              setState(() {});
-            },
-          ),
-        ),*/
-        const SizedBox(height: 16),
       ],
     );
   }
-
-  /*
-  @override
-  Widget build(BuildContext context) {
-    return CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: const Text('Battery Monitor'),
-        trailing: CupertinoButton(
-          padding: EdgeInsets.zero,
-          child: const Icon(CupertinoIcons.settings),
-          onPressed: () => Navigator.of(context).push(
-            CupertinoPageRoute(
-                builder: (_) => SettingsPage(
-                      onHighChargePathChanged: (path) =>
-                          setState(() => _highChargePath = path),
-                      onLowChargePathChanged: (path) =>
-                          setState(() => _lowChargePath = path),
-                    )),
-          ),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CupertinoButton(
-                  child: Text('press me'),
-                  onPressed: () {
-                    _stopAudio();
-                    //_playHighChargeAudio();
-                  }),
-              Text('Battery: $_batteryLevel% '
-                  '(${_isConnected ? "Connected" : "Disconnected"}, '
-                  '${_isCharging ? "Charging" : "Discharging"})'),
-              const SizedBox(height: 20),
-              // High Charge Slider
-              Text('High Charge: $_highChargeLevel%'),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CupertinoSlider(
-                    value: _highChargeLevel.toDouble(),
-                    min: 0,
-                    max: 100,
-                    divisions: 100,
-                    onChanged: (value) {
-                      setState(() {
-                        if (value.round() > _lowChargeLevel)
-                          _highChargeLevel = value.round();
-                        _saveSettings();
-                      });
-                    },
-                  ),
-                  Row(
-                    children: [
-                      const Text('Ping Before'),
-                      //const Spacer(),
-                      CupertinoSwitch(
-                        value: _highPingEnabled,
-                        onChanged: (value) {
-                          setState(() {
-                            _highPingEnabled = value;
-                            _saveSettings();
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-              // Low Charge Slider
-              Text('Low Charge: $_lowChargeLevel%'),
-              CupertinoSlider(
-                value: _lowChargeLevel.toDouble(),
-                min: 0,
-                max: 100,
-                divisions: 100,
-                onChanged: (value) {
-                  setState(() {
-                    if (value.round() < _highChargeLevel)
-                      _lowChargeLevel = value.round();
-                    _saveSettings();
-                  });
-                },
-              ),
-              Row(
-                children: [
-                  const Text('Ping Before'),
-                  const Spacer(),
-                  CupertinoSwitch(
-                    value: _lowPingEnabled,
-                    onChanged: (value) {
-                      setState(() {
-                        _lowPingEnabled = value;
-                        _saveSettings();
-                      });
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 40),
-              // Pause Button
-              CupertinoButton.filled(
-                child: Text(_isPaused ? 'Resume Alerts' : 'Pause Alerts'),
-                onPressed: () {
-                  setState(() {
-                    _isPaused = !_isPaused;
-                    if (_isPaused) _stopAudio();
-                  });
-                },
-              ),
-              CupertinoButton.filled(
-                child: Text(_isPaused ? 'On Login' : 'not at login'),
-                onPressed: () async {
-                  PackageInfo packageInfo = await PackageInfo.fromPlatform();
-                  launchAtStartup.setup(
-                    appName: packageInfo.appName,
-                    appPath: Platform.resolvedExecutable,
-                  );
-                  await launchAtStartup.enable();
-                  setState(() {});
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  } */
 }

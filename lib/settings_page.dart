@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as material;
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'dart:io';
@@ -149,56 +150,114 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(
-        middle: Text('Settings'),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              _buildHeader("Settings"),
-              const SizedBox(height: 24),
-              _buildAudioSelector(
-                title: "High Charge Sound",
-                filePath: highChargePath,
-                isPlaying: isHighChargePlaying,
-                onSelect: () => _selectAudioFile(
-                  'high_charge_path',
-                  widget.onHighChargePathChanged,
-                ),
-                onPlayPause: () => _playAudio(
-                  highChargePath,
-                  highChargePlayer,
-                  true,
-                ),
-                onReset: () => _resetAudioFile(
-                  'high_charge_path',
-                  widget.onHighChargePathChanged,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _buildAudioSelector(
-                title: "Low Charge Sound",
-                filePath: lowChargePath,
-                isPlaying: isLowChargePlaying,
-                onSelect: () => _selectAudioFile(
-                  'low_charge_path',
-                  widget.onLowChargePathChanged,
-                ),
-                onPlayPause: () => _playAudio(
-                  lowChargePath,
-                  lowChargePlayer,
-                  false,
-                ),
-                onReset: () => _resetAudioFile(
-                  'low_charge_path',
-                  widget.onLowChargePathChanged,
-                ),
-              ),
-            ],
+    return Theme(
+      data: material.Theme.of(context).brightness == material.Brightness.dark
+          ? _darkTheme()
+          : _lightTheme(),
+      child: CupertinoPageScaffold(
+        backgroundColor: CupertinoTheme.of(context).scaffoldBackgroundColor,
+        navigationBar: CupertinoNavigationBar(
+          backgroundColor: CupertinoTheme.of(context).barBackgroundColor,
+          middle: Text(
+            'Settings',
+            style: CupertinoTheme.of(context).textTheme.navTitleTextStyle,
           ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                _buildHeader("Settings"),
+                const SizedBox(height: 24),
+                _buildAudioSelector(
+                  title: "High Charge Sound",
+                  filePath: highChargePath,
+                  isPlaying: isHighChargePlaying,
+                  onSelect: () => _selectAudioFile(
+                    'high_charge_path',
+                    widget.onHighChargePathChanged,
+                  ),
+                  onPlayPause: () => _playAudio(
+                    highChargePath,
+                    highChargePlayer,
+                    true,
+                  ),
+                  onReset: () => _resetAudioFile(
+                    'high_charge_path',
+                    widget.onHighChargePathChanged,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildAudioSelector(
+                  title: "Low Charge Sound",
+                  filePath: lowChargePath,
+                  isPlaying: isLowChargePlaying,
+                  onSelect: () => _selectAudioFile(
+                    'low_charge_path',
+                    widget.onLowChargePathChanged,
+                  ),
+                  onPlayPause: () => _playAudio(
+                    lowChargePath,
+                    lowChargePlayer,
+                    false,
+                  ),
+                  onReset: () => _resetAudioFile(
+                    'low_charge_path',
+                    widget.onLowChargePathChanged,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  material.ThemeData _lightTheme() {
+    return material.ThemeData(
+      brightness: material.Brightness.light,
+      primaryColor: CupertinoColors.activeBlue,
+      scaffoldBackgroundColor: CupertinoColors.extraLightBackgroundGray,
+      textTheme: const material.TextTheme(
+        headlineMedium: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+          color: CupertinoColors.black,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w500,
+          color: CupertinoColors.black,
+        ),
+        bodyMedium: TextStyle(
+          fontSize: 14,
+          color: CupertinoColors.systemGrey,
+        ),
+      ),
+    );
+  }
+
+  material.ThemeData _darkTheme() {
+    return material.ThemeData(
+      brightness: material.Brightness.dark,
+      primaryColor: CupertinoColors.activeBlue,
+      scaffoldBackgroundColor: CupertinoColors.darkBackgroundGray,
+      textTheme: const material.TextTheme(
+        headlineMedium: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+          color: CupertinoColors.white,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w500,
+          color: CupertinoColors.white,
+        ),
+        bodyMedium: TextStyle(
+          fontSize: 14,
+          color: CupertinoColors.systemGrey2,
         ),
       ),
     );
@@ -210,11 +269,9 @@ class _SettingsPageState extends State<SettingsPage> {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Text(
         title,
-        style: const TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: CupertinoColors.activeBlue,
-        ),
+        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              color: CupertinoTheme.of(context).primaryColor,
+            ),
       ),
     );
   }
@@ -229,7 +286,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: CupertinoColors.systemGrey6,
+        color: CupertinoTheme.of(context).barBackgroundColor,
         borderRadius: BorderRadius.circular(12),
       ),
       padding: const EdgeInsets.all(16),
@@ -238,10 +295,7 @@ class _SettingsPageState extends State<SettingsPage> {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w500,
-            ),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
           Row(
@@ -253,20 +307,23 @@ class _SettingsPageState extends State<SettingsPage> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: CupertinoColors.white,
+                    color:
+                        CupertinoTheme.of(context).brightness == Brightness.dark
+                            ? CupertinoColors.systemGrey5
+                            : CupertinoColors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: CupertinoColors.systemGrey4,
+                      color: CupertinoTheme.of(context).brightness ==
+                              Brightness.dark
+                          ? CupertinoColors.systemGrey4
+                          : CupertinoColors.systemGrey4,
                     ),
                   ),
                   child: Text(
                     _getFileName(filePath),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: CupertinoColors.systemGrey,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
               ),
@@ -277,7 +334,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: CupertinoColors.activeBlue,
+                    color: CupertinoTheme.of(context).primaryColor,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Icon(
@@ -288,7 +345,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     size: 20,
                   ),
                 ),
-                onPressed: onPlayPause, //filePath == null ? null : onPlayPause,
+                onPressed: onPlayPause,
               ),
             ],
           ),
@@ -299,9 +356,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: CupertinoButton(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  color: CupertinoColors.activeBlue.withOpacity(0.9),
+                  color:
+                      CupertinoTheme.of(context).primaryColor.withOpacity(0.9),
                   borderRadius: BorderRadius.circular(8),
-                  child: const Text("Select Audio File"),
+                  child: Text(
+                    "Select Audio File",
+                    style: TextStyle(
+                      color: CupertinoColors.white,
+                    ),
+                  ),
                   onPressed: onSelect,
                 ),
               ),
@@ -309,11 +372,15 @@ class _SettingsPageState extends State<SettingsPage> {
               CupertinoButton(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: CupertinoColors.systemBlue.withOpacity(0.3),
+                color: CupertinoTheme.of(context).primaryColor.withOpacity(0.3),
                 borderRadius: BorderRadius.circular(8),
-                child: const Text(
+                child: Text(
                   "Reset",
-                  style: TextStyle(color: CupertinoColors.label),
+                  style: TextStyle(
+                    color: filePath == null
+                        ? CupertinoColors.systemGrey
+                        : CupertinoTheme.of(context).textTheme.textStyle.color,
+                  ),
                 ),
                 onPressed: filePath == null ? null : onReset,
               ),
