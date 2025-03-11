@@ -1,0 +1,60 @@
+import 'dart:io';
+
+import 'package:flutter/cupertino.dart';
+import 'package:tray_manager/tray_manager.dart';
+import 'package:window_manager/window_manager.dart';
+import 'package:flutter/services.dart';
+
+import 'app.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Ensure window manager is initialized
+  //await windowManager.ensureInitialized();
+
+  // Configure app to launch at startup (default enabled)
+
+  //await LaunchAtStartup.instance.enable();
+
+  // Window manager setup
+  await windowManager.ensureInitialized();
+  sleep(Duration(seconds: 2));
+  WindowOptions windowOptions = const WindowOptions(
+    size: Size(360, 650),
+    center: true,
+    skipTaskbar: false,
+  );
+  await windowManager.waitUntilReadyToShow(windowOptions, () async {
+    await windowManager.minimize();
+    await windowManager.show(); // Ensure it’s still accessible
+  });
+
+  // Tray setup
+/*  await TrayManager.instance.setIcon('assets/icons/app_icon.ico');
+  await TrayManager.instance.setTitle('My App');
+  await TrayManager.instance.setContextMenu(
+    Menu(
+      items: [
+        MenuItem(key: 'show', label: 'Show App'),
+        MenuItem.separator(),
+        MenuItem(key: 'exit', label: 'Exit'),
+      ],
+    ),
+  );
+*/
+  runApp(const BatteryMonitorAppRoot());
+
+  //const platform = MethodChannel('com.example/macos');
+  //await platform.invokeMethod('closeInitialWindow');
+}
+
+class BatteryMonitorAppRoot extends StatelessWidget {
+  const BatteryMonitorAppRoot({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const CupertinoApp(
+      home: BatteryMonitorApp(),
+    );
+  }
+}
