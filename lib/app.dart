@@ -9,8 +9,6 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 import 'settings_page.dart';
 import 'package:battery_plus/battery_plus.dart';
-import 'package:launch_at_startup/launch_at_startup.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 class BatteryMonitorApp extends StatefulWidget {
   const BatteryMonitorApp({super.key});
