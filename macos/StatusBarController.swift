@@ -1,26 +1,5 @@
 
-
 import AppKit
-
-func logToFile(_ message: String) {
-    NSLog(message)
-    let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-    let logFileURL = documentsDirectory.appendingPathComponent("app_log.txt")
-
-    let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .long)
-    let logMessage = "[\(timestamp)] \(message)\n"
-
-    if let fileHandle = try? FileHandle(forWritingTo: logFileURL) {
-        fileHandle.seekToEndOfFile()
-        if let data = logMessage.data(using: .utf8) {
-            fileHandle.write(data)
-        }
-        fileHandle.closeFile()
-    } else {
-        NSLog("logging fallback")
-        try? logMessage.write(to: logFileURL, atomically: true, encoding: .utf8)
-    }
-}
 
 class StatusBarController {
     // Instance of the status bar
@@ -100,5 +79,25 @@ class StatusBarController {
 
     @objc func exitApp(_ sender: Any?) {
         NSApplication.shared.terminate(nil)
+    }
+}
+
+func logToFile(_ message: String) {
+    NSLog(message)
+    let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    let logFileURL = documentsDirectory.appendingPathComponent("app_log.txt")
+
+    let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .long)
+    let logMessage = "[\(timestamp)] \(message)\n"
+
+    if let fileHandle = try? FileHandle(forWritingTo: logFileURL) {
+        fileHandle.seekToEndOfFile()
+        if let data = logMessage.data(using: .utf8) {
+            fileHandle.write(data)
+        }
+        fileHandle.closeFile()
+    } else {
+        NSLog("logging fallback")
+        try? logMessage.write(to: logFileURL, atomically: true, encoding: .utf8)
     }
 }
