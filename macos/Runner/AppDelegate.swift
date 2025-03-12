@@ -1,5 +1,134 @@
+import Cocoa
+import FlutterMacOS
+import os.log
+import Foundation
 
+@main
+class AppDelegate: FlutterAppDelegate {
+    // Instance of the status bar controller
+    var statusBarController: StatusBarController?
 
+    // Instance of the popover that will display the Flutter UI
+    var flutterUIPopover = NSPopover()
+
+    override init() {
+        logToFile("AppDelegate: FlutterAppDelegate init")
+        // Set the popover behavior to transient, meaning it will close when the user clicks outside of it
+        flutterUIPopover.behavior = .transient
+    }
+
+    // Function to determine whether the application should terminate when the last window is closed
+    override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        // Return false to keep the application running even if all windows are closed
+        return false
+    }
+
+    // Function called when the application has finished launching
+    override func applicationDidFinishLaunching(_ aNotification: Notification) {
+        // Get the FlutterViewController from the main Flutter window
+        guard let flutterViewController = mainFlutterWindow?.contentViewController as? FlutterViewController else {
+            logToFile("Error: Failed to get FlutterViewController")
+            return
+        }
+
+        // Set the size of the popover
+        flutterUIPopover.contentSize = NSSize(width: 360, height: 650) // Change this to your desired size
+
+        // Set the content view controller for the popover to the FlutterViewController
+        flutterUIPopover.contentViewController = flutterViewController
+
+        // Initialize the status bar controller with the popover
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            self.statusBarController = StatusBarController(self.flutterUIPopover,mainFlutterWindow: self.mainFlutterWindow)
+            logToFile("StatusBarController initialized")
+            if self.statusBarController == nil {
+                logToFile("Error: Status bar item button is nil")
+            }
+        }
+
+        // Hide the default Flutter window instead of closing it
+        mainFlutterWindow?.orderOut(nil) // Hide the window
+        logToFile(mainFlutterWindow == nil ? "mainFlutterWindow=nil" : "mainFlutterWindow is not nil")
+
+        // Call the superclass's applicationDidFinishLaunching function to perform any additional setup
+        super.applicationDidFinishLaunching(aNotification)
+    }
+
+    override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // Show the popover when the Dock icon is clicked
+        if let statusBarController = statusBarController {
+            statusBarController.showPopover(self)
+        }
+        return true
+    }
+}
+
+/*
+import Cocoa
+import FlutterMacOS
+import os.log
+import Foundation
+
+@main
+class AppDelegate: FlutterAppDelegate {
+    // Instance of the status bar controller
+    var statusBarController: StatusBarController?
+
+    // Instance of the popover that will display the Flutter UI
+    var flutterUIPopover = NSPopover()
+
+    override init() {
+        logToFile("AppDelegate: FlutterAppDelegate init")
+        // Set the popover behavior to transient, meaning it will close when the user clicks outside of it
+        flutterUIPopover.behavior = .transient
+    }
+
+    // Function to determine whether the application should terminate when the last window is closed
+    override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        // Return false to keep the application running even if all windows are closed
+        return false
+    }
+
+    // Function called when the application has finished launching
+    override func applicationDidFinishLaunching(_ aNotification: Notification) {
+        // Get the FlutterViewController from the main Flutter window
+        let flutterViewController: FlutterViewController =
+            mainFlutterWindow?.contentViewController as! FlutterViewController
+
+        // Set the size of the popover
+        flutterUIPopover.contentSize = NSSize(width: 360, height: 650) // Change this to your desired size
+
+        // Set the content view controller for the popover to the FlutterViewController
+        flutterUIPopover.contentViewController = flutterViewController
+
+        // Initialize the status bar controller with the popover
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            self.statusBarController = StatusBarController(self.flutterUIPopover)
+            logToFile("StatusBarController initialized")
+            if self.statusBarController == nil {
+                logToFile("Error: Status bar item button is nil")
+            }
+        }
+
+        // Hide the default Flutter window instead of closing it
+        mainFlutterWindow?.orderOut(nil) // Hide the window
+        logToFile(mainFlutterWindow == nil ? "mainFlutterWindow=nil" : "mainFlutterWindow is not nil")
+
+        // Call the superclass's applicationDidFinishLaunching function to perform any additional setup
+        super.applicationDidFinishLaunching(aNotification)
+    }
+
+    override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // Show the popover when the Dock icon is clicked
+        if let statusBarController = statusBarController {
+            statusBarController.showPopover(self)
+        }
+        return true
+    }
+}
+
+*/
+/*
 import Cocoa
 import FlutterMacOS
 import os.log
@@ -72,7 +201,7 @@ class AppDelegate: FlutterAppDelegate {
       // Action to exit the app
 
 }
-
+*/
 /*
 @NSApplicationMain
 @objc class AppDelegate: FlutterAppDelegate {

@@ -1,77 +1,4 @@
-//
-//  StatusBarController.swift
-//  Runner
-//
-//  Created by Gregory Lorriman on 09/03/2025.
-//
-/*
-import AppKit
 
-class StatusBarController {
-    private var appStatusBar: NSStatusBar
-    private var statusBarMenuItem: NSStatusItem
-    private var flutterUIPopover: NSPopover
-    private var statusMenu: NSMenu
-
-    init(_ popover: NSPopover) {
-        self.flutterUIPopover = popover
-        appStatusBar = NSStatusBar.init()
-        statusBarMenuItem = appStatusBar.statusItem(withLength: 28.0)
-/*
-        // Initialize the menu
-        statusMenu = NSMenu()
-
-        // Add toggle item for left-click behavior
-        let toggleItem = NSMenuItem(title: "show alarmist app", action: #selector(togglePopover(sender:)), keyEquivalent: "")
-        toggleItem.target = self
-        statusMenu.addItem(toggleItem)
-
-        // Add separator
-        statusMenu.addItem(NSMenuItem.separator())
-
-        // Add quit item
-        let exitItem = NSMenuItem(title: "Quit", action: #selector(exitApp(_:)), keyEquivalent: "q")
-        exitItem.target = self
-        statusMenu.addItem(exitItem)
-*/
-        // Configure the status bar item's button
-        if let statusBarMenuButton = statusBarMenuItem.button {
-            statusBarMenuButton.image = #imageLiteral(resourceName: "icon")
-            statusBarMenuButton.image?.size = NSSize(width: 32.0, height: 32.0)
-            statusBarMenuButton.image?.isTemplate = true
-        }
-
-        // Set the menu for the status item
-        //statusBarMenuItem.menu = statusMenu
-
-        // Make the first item (toggle) activate on left-click
-        //statusBarMenuItem.target = self
-        statusBarMenuItem.action = #selector(togglePopover(sender:))
-    }
-
-    @objc func togglePopover(sender: AnyObject) {
-        if flutterUIPopover.isShown {
-            hidePopover(sender)
-        } else {
-            showPopover(sender)
-        }
-    }
-
-    func showPopover(_ sender: AnyObject) {
-        if let statusBarMenuButton = statusBarMenuItem.button {
-            flutterUIPopover.show(relativeTo: statusBarMenuButton.bounds, of: statusBarMenuButton, preferredEdge: NSRectEdge.maxY)
-        }
-    }
-
-    func hidePopover(_ sender: AnyObject) {
-        flutterUIPopover.performClose(sender)
-    }
-
-    @objc func exitApp(_ sender: Any?) {
-        NSApplication.shared.terminate(nil)
-    }
-}
-*/
 
 import AppKit
 
@@ -91,13 +18,9 @@ func logToFile(_ message: String) {
         fileHandle.closeFile()
     } else {
         NSLog("logging fallback")
-        //NSLog( logFileURL.String)
         try? logMessage.write(to: logFileURL, atomically: true, encoding: .utf8)
     }
-
-    //NSLog("Documents Directory: \(documentsDirectory.path)")
 }
-
 
 class StatusBarController {
     // Instance of the status bar
@@ -109,34 +32,26 @@ class StatusBarController {
     // Instance of the popover that will display the Flutter UI
     private var flutterUIPopover: NSPopover
 
-    //private var statusMenu: NSMenu // Add menu property
+    // Reference to the main Flutter window
+    private weak var mainFlutterWindow: NSWindow?
 
     // Initializer for the StatusBarController class
-    init(_ popover: NSPopover) {
+    init(_ popover: NSPopover, mainFlutterWindow: NSWindow?) {
         logToFile("StatusBar started initializing")
         self.flutterUIPopover = popover
+        self.mainFlutterWindow = mainFlutterWindow
         appStatusBar = NSStatusBar.system
         statusBarMenuItem = appStatusBar.statusItem(withLength: 28.0)
-/*
-         statusMenu = NSMenu()
-                let exitItem = NSMenuItem(title: "Quit", action: #selector(exitApp(_:)), keyEquivalent: "q")
-                exitItem.target = self
-                statusMenu.addItem(exitItem)
-*/
+
         // Configure the status bar item's button
         if let statusBarMenuButton = statusBarMenuItem.button {
             // Set the button's image
-
             if let iconImage = NSImage(named: "icon") {
                 statusBarMenuButton.image = iconImage
             } else {
                 logToFile("Icon image not found, using fallback")
                 statusBarMenuButton.title = "App" // Fallback to text
             }
-            //statusBarMenuButton.image = #imageLiteral(resourceName: "icon") // Change this to your desired image
-
-
-
 
             statusBarMenuButton.image?.size = NSSize(width: 32.0, height: 32.0)
             statusBarMenuButton.image?.isTemplate = true
@@ -145,19 +60,16 @@ class StatusBarController {
             statusBarMenuButton.action = #selector(togglePopover(sender:))
             statusBarMenuButton.target = self
             logToFile("StatusBar finished initializing")
-             //statusBarMenuItem.menu = statusMenu
-
         } else {
-        logToFile("statusBarMenuButton did not assign")
+            logToFile("statusBarMenuButton did not assign")
         }
     }
 
     // Function to toggle the popover when the status bar item's button is clicked
     @objc func togglePopover(sender: AnyObject) {
-        if(flutterUIPopover.isShown) {
+        if flutterUIPopover.isShown {
             hidePopover(sender)
-        }
-        else {
+        } else {
             showPopover(sender)
         }
     }
@@ -165,13 +77,25 @@ class StatusBarController {
     // Function to show the popover
     func showPopover(_ sender: AnyObject) {
         if let statusBarMenuButton = statusBarMenuItem.button {
+            // Hide the main Flutter window
+            mainFlutterWindow?.orderOut(nil)
+            logToFile("Main Flutter window hidden")
+
+            // Show the popover
             flutterUIPopover.show(relativeTo: statusBarMenuButton.bounds, of: statusBarMenuButton, preferredEdge: NSRectEdge.maxY)
+            logToFile("Popover shown")
         }
     }
 
     // Function to hide the popover
     func hidePopover(_ sender: AnyObject) {
+        // Hide the popover
         flutterUIPopover.performClose(sender)
+        logToFile("Popover hidden")
+
+        // Show the main Flutter window (optional, if you want to restore it)
+        // mainFlutterWindow?.orderFront(nil)
+        // logToFile("Main Flutter window shown")
     }
 
     @objc func exitApp(_ sender: Any?) {
