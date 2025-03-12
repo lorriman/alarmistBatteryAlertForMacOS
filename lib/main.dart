@@ -19,6 +19,7 @@ void main() async {
   //await LaunchAtStartup.instance.enable();
 
   // Window manager setup
+
   if (UniversalPlatform.isDesktop) {
     await windowManager.ensureInitialized();
     sleep(Duration(seconds: 2));
