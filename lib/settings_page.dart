@@ -33,6 +33,8 @@ class _SettingsPageState extends State<SettingsPage> {
   final AudioPlayer lowChargePlayer = AudioPlayer();
   bool isHighChargePlaying = false;
   bool isLowChargePlaying = false;
+  bool _bringToFrontOnAlert = true;
+  bool _bringToFrontOnWarning = true;
 
   @override
   void initState() {
@@ -67,7 +69,15 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       highChargePath = prefs.getString('high_charge_path');
       lowChargePath = prefs.getString('low_charge_path');
+      _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
+      _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? true;
     });
+  }
+
+  Future<void> _saveBringToFrontSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('bring_to_front_alert', _bringToFrontOnAlert);
+    await prefs.setBool('bring_to_front_warning', _bringToFrontOnWarning);
   }
 
   Future<void> _selectAudioFile(
@@ -167,8 +177,8 @@ class _SettingsPageState extends State<SettingsPage> {
             padding: const EdgeInsets.all(16.0),
             child: Column(
               children: [
-                _buildHeader("Settings"),
-                const SizedBox(height: 24),
+                //_buildHeader("Settings"),
+                //const SizedBox(height: 16),
                 _buildAudioSelector(
                   title: "High Charge Sound",
                   filePath: highChargePath,
@@ -204,6 +214,67 @@ class _SettingsPageState extends State<SettingsPage> {
                   onReset: () => _resetAudioFile(
                     'low_charge_path',
                     widget.onLowChargePathChanged,
+                  ),
+
+                  // ... (keep existing low charge selector)
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  decoration: BoxDecoration(
+                    color: CupertinoTheme.of(context).barBackgroundColor,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bring to Front',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'On Alert',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          CupertinoSwitch(
+                            value: _bringToFrontOnAlert,
+                            onChanged: (value) {
+                              setState(() {
+                                _bringToFrontOnAlert = value;
+                                _saveBringToFrontSettings();
+                              });
+                            },
+                            activeColor:
+                                CupertinoTheme.of(context).primaryColor,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'On Warning Ping',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          CupertinoSwitch(
+                            value: _bringToFrontOnWarning,
+                            onChanged: (value) {
+                              setState(() {
+                                _bringToFrontOnWarning = value;
+                                _saveBringToFrontSettings();
+                              });
+                            },
+                            activeColor:
+                                CupertinoTheme.of(context).primaryColor,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],

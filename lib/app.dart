@@ -38,6 +38,13 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   BatteryState? _batteryState;
   StreamSubscription<BatteryState>? _batteryStateSubscription;
 
+  bool _bringToFrontOnAlert = true;
+  bool _bringToFrontOnWarning = true;
+  bool _hasShownAlert = false;
+  bool _hasShownHighPing = false;
+  bool _hasShownLowPing = false;
+  BatteryState? _prevBatteryState;
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +62,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       _lowPingEnabled = prefs.getBool('low_ping') ?? true;
       _highChargePath = prefs.getString('high_charge_path');
       _lowChargePath = prefs.getString('low_charge_path');
+      _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
+      _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? false;
     });
   }
 
@@ -78,6 +87,15 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         .contains(state);
     _isCharging = state == BatteryState.charging;
     _batteryLevel = await _battery.batteryLevel;
+
+    // Reset flags when charging state changes
+    if (_prevBatteryState != state) {
+      _hasShownAlert = false;
+      _hasShownHighPing = false;
+      _hasShownLowPing = false;
+    }
+    _prevBatteryState = state;
+
     setState(() {
       _handleBatteryChanges();
     });
@@ -96,22 +114,38 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     if (_isConnected) {
       if (_batteryLevel >= _highChargeLevel) {
         _playHighChargeAudio();
+        if (_bringToFrontOnAlert && !_hasShownAlert) {
+          _showWindow();
+          _hasShownAlert = true;
+        }
       } else if (_highPingEnabled &&
           _batteryLevel >= _highChargeLevel - 5 &&
           _batteryLevel < _highChargeLevel &&
           delta > 0) {
         _playHighPing();
+        if (_bringToFrontOnWarning && !_hasShownHighPing) {
+          _showWindow();
+          _hasShownHighPing = true;
+        }
       } else {
         _stopAudio();
       }
     } else {
       if (_batteryLevel <= _lowChargeLevel) {
         _playLowChargeAudio();
+        if (_bringToFrontOnAlert && !_hasShownAlert) {
+          _showWindow();
+          _hasShownAlert = true;
+        }
       } else if (_lowPingEnabled &&
           _batteryLevel <= _lowChargeLevel + 5 &&
           _batteryLevel > _lowChargeLevel &&
           delta < 0) {
         _playLowPing();
+        if (_bringToFrontOnWarning && !_hasShownLowPing) {
+          _showWindow();
+          _hasShownLowPing = true;
+        }
       } else {
         _stopAudio();
       }
@@ -140,6 +174,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
+  }
+
+  Future<void> _showWindow() async {
+    await windowManager.show();
   }
 
   Future<void> _playHighPing() async {
