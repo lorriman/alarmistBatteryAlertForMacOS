@@ -6,9 +6,24 @@ import 'package:flutter/material.dart' as material; // For ThemeData
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
+import 'package:universal_platform/universal_platform.dart';
 import 'package:window_manager/window_manager.dart';
 import 'settings_page.dart';
 import 'package:battery_plus/battery_plus.dart';
+import 'package:flutter/services.dart';
+
+// Define the MethodChannel
+const platform = MethodChannel('com.example.app/statusbar');
+
+// Function to show the popover
+Future<void> showMacOSPopover() async {
+  try {
+    await platform.invokeMethod('showPopover');
+    print('Popover shown from Flutter');
+  } on PlatformException catch (e) {
+    print('Failed to show popover: ${e.message}');
+  }
+}
 
 class BatteryMonitorApp extends StatefulWidget {
   const BatteryMonitorApp({super.key});
@@ -90,15 +105,19 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
     // Reset flags when charging state changes
     if (_prevBatteryState != state) {
-      _hasShownAlert = false;
-      _hasShownHighPing = false;
-      _hasShownLowPing = false;
+      resetBringToFrontFlags();
     }
     _prevBatteryState = state;
 
     setState(() {
       _handleBatteryChanges();
     });
+  }
+
+  void resetBringToFrontFlags() {
+    _hasShownAlert = false;
+    _hasShownHighPing = false;
+    _hasShownLowPing = false;
   }
 
   void _handleBatteryChanges() {
@@ -115,7 +134,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       if (_batteryLevel >= _highChargeLevel) {
         _playHighChargeAudio();
         if (_bringToFrontOnAlert && !_hasShownAlert) {
-          _showWindow();
+          _bringToFront();
           _hasShownAlert = true;
         }
       } else if (_highPingEnabled &&
@@ -124,7 +143,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           delta > 0) {
         _playHighPing();
         if (_bringToFrontOnWarning && !_hasShownHighPing) {
-          _showWindow();
+          _bringToFront();
           _hasShownHighPing = true;
         }
       } else {
@@ -134,7 +153,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       if (_batteryLevel <= _lowChargeLevel) {
         _playLowChargeAudio();
         if (_bringToFrontOnAlert && !_hasShownAlert) {
-          _showWindow();
+          _bringToFront();
           _hasShownAlert = true;
         }
       } else if (_lowPingEnabled &&
@@ -143,7 +162,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           delta < 0) {
         _playLowPing();
         if (_bringToFrontOnWarning && !_hasShownLowPing) {
-          _showWindow();
+          _bringToFront();
           _hasShownLowPing = true;
         }
       } else {
@@ -176,8 +195,9 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     await _alertPlayer.resume();
   }
 
-  Future<void> _showWindow() async {
-    await windowManager.show();
+  Future<void> _bringToFront() async {
+    if (UniversalPlatform.isMacOS) await showMacOSPopover();
+    //await windowManager.show();
   }
 
   Future<void> _playHighPing() async {
@@ -343,7 +363,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildThresholdControl(
-          pingText: 'ping 5% before',
+          pingText: 'warning ping 5% before',
           title: 'High Charge Threshold',
           value: _highChargeLevel,
           pingEnabled: _highPingEnabled,
@@ -364,7 +384,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         ),
         const SizedBox(height: 30),
         _buildThresholdControl(
-          pingText: 'boing 5% before',
+          pingText: 'warning bong 5% before',
           title: 'Low Charge Threshold',
           value: _lowChargeLevel,
           pingEnabled: _lowPingEnabled,
@@ -449,7 +469,9 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             onPressed: () {
               setState(() {
                 _isPaused = !_isPaused;
+                final isResumed = !_isPaused;
                 if (_isPaused) _stopAudio();
+                if (isResumed) resetBringToFrontFlags();
               });
             },
           ),

@@ -258,7 +258,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'On Warning Ping',
+                            'On first Warning',
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           CupertinoSwitch(

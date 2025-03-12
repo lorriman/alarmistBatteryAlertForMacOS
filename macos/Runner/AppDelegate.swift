@@ -50,6 +50,30 @@ class AppDelegate: FlutterAppDelegate {
         mainFlutterWindow?.orderOut(nil) // Hide the window
         logToFile(mainFlutterWindow == nil ? "mainFlutterWindow=nil" : "mainFlutterWindow is not nil")
 
+       // Set up the MethodChannel
+        let channel = FlutterMethodChannel(
+            name: "com.example.app/statusbar",
+            binaryMessenger: flutterViewController.engine.binaryMessenger
+        )
+
+ // Handle method calls from Flutter
+        channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
+            switch call.method {
+            case "showPopover":
+                // Call the showPopover function from StatusBarController
+                if let statusBarController = self.statusBarController {
+                    statusBarController.showPopover(self)
+                    result(nil) // Success, no return value
+                } else {
+                    logToFile("UNAVAILABLE Status bar button not available")
+                    result(FlutterError(code: "UNAVAILABLE", message: "Status bar button not available", details: nil))
+                }
+            default:
+                result(FlutterMethodNotImplemented)
+            }
+        }
+
+
         // Call the superclass's applicationDidFinishLaunching function to perform any additional setup
         super.applicationDidFinishLaunching(aNotification)
     }
