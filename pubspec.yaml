@@ -45,6 +45,7 @@ dependencies:
   window_manager: ^0.3.8  # For window state control
   package_info_plus: ^8.0.0
   flutter_launcher_icons: ^0.14.3
+  universal_platform: ^1.1.0
 
 dev_dependencies:
   flutter_test:
