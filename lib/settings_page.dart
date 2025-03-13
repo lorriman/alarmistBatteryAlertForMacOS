@@ -49,8 +49,7 @@ class _SettingsPageState extends State<SettingsPage> {
         case 'onPopoverHidden':
           print('Popover hidden callback received from Swift');
 
-          Navigator.popUntil(
-              context, (route) => route.settings.name == '/main');
+          Navigator.popUntil(context, (route) => route.isFirst);
           print('Navigated back to main view from settings');
 
           break;
