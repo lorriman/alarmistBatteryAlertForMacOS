@@ -94,8 +94,8 @@ class MyApp extends StatelessWidget {
       ),
       themeMode: ThemeMode.system, // Follows system theme
       home: CupertinoApp(
-        color: CupertinoColors.activeOrange,
-        theme: CupertinoThemeData(primaryColor: CupertinoColors.activeOrange),
+        color: CupertinoColors.systemCyan,
+        theme: CupertinoThemeData(primaryColor: CupertinoColors.systemCyan),
         home: BatteryMonitorApp(),
       ),
       debugShowCheckedModeBanner: false,
