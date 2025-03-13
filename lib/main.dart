@@ -23,7 +23,7 @@ void main() async {
 
   if (UniversalPlatform.isDesktop) {
     await windowManager.ensureInitialized();
-    sleep(Duration(seconds: 2));
+    //sleep(Duration(seconds: 2));
     WindowOptions windowOptions = const WindowOptions(
       size: Size(360, 650),
       center: true,
@@ -94,11 +94,6 @@ class MyApp extends StatelessWidget {
       ),
       themeMode: ThemeMode.system, // Follows system theme
       home: CupertinoApp(
-        initialRoute: '/main',
-        routes: {
-          '/main': (context) => BatteryMonitorApp(),
-          //'/settings': (context) => SettingsPage(),
-        },
         color: CupertinoColors.activeOrange,
         theme: CupertinoThemeData(primaryColor: CupertinoColors.activeOrange),
         home: BatteryMonitorApp(),

@@ -32,8 +32,7 @@ class BatteryMonitorApp extends StatefulWidget {
   State<BatteryMonitorApp> createState() => _BatteryMonitorAppState();
 }
 
-class _BatteryMonitorAppState extends State<BatteryMonitorApp>
-    with TrayListener {
+class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
   final AudioPlayer _alertPlayer = AudioPlayer();
   final AudioPlayer _pingPlayer = AudioPlayer();
 
@@ -60,10 +59,15 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   bool _hasShownLowPing = false;
   BatteryState? _prevBatteryState;
 
+  static int _instanceCount = 0;
+
   @override
   void initState() {
     super.initState();
-    TrayManager.instance.addListener(this);
+    print('initState BatteryMonitorApp${this.hashCode}');
+    _instanceCount += 1;
+    assert(_instanceCount == 1);
+    //TrayManager.instance.addListener(this);
     _loadSettings();
     _startBatteryMonitoring();
   }
@@ -197,7 +201,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   Future<void> _bringToFront() async {
     if (UniversalPlatform.isMacOS) await showMacOSPopover();
-    Navigator.popUntil(context, (route) => route.settings.name == '/main');
+    Navigator.popUntil(
+        context, (route) => route.isFirst); //settings.name == '/main');
     //await windowManager.show();
   }
 
@@ -234,7 +239,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   @override
   void dispose() {
-    TrayManager.instance.removeListener(this);
+    //TrayManager.instance.removeListener(this);
+    print('disposing BatteryMonitorApp ');
     _batteryStateSubscription?.cancel();
     _alertPlayer.dispose();
     _pingPlayer.dispose();
