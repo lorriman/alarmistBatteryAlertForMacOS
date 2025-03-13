@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -8,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:universal_platform/universal_platform.dart';
 
 import 'app.dart';
-import 'settings_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +33,7 @@ void main() async {
   }
 
   // Tray setup
-/*  await TrayManager.instance.setIcon('assets/icons/app_icon.ico');
+  await TrayManager.instance.setIcon('assets/icons/app_icon.ico');
   await TrayManager.instance.setTitle('My App');
   await TrayManager.instance.setContextMenu(
     Menu(
@@ -47,7 +44,7 @@ void main() async {
       ],
     ),
   );
-*/
+
   runApp(const MyApp());
 
   //const platform = MethodChannel('com.example/macos');

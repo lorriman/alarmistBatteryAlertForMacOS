@@ -51,7 +51,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   int? _prevBatteryLevel;
   bool _isAlerting = false;
   final Battery _battery = Battery();
-  BatteryState? _batteryState;
   StreamSubscription<BatteryState>? _batteryStateSubscription;
 
   bool _bringToFrontOnAlert = true;

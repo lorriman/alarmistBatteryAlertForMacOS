@@ -349,19 +349,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _buildHeader(String title) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: CupertinoTheme.of(context).primaryColor,
-            ),
-      ),
-    );
-  }
-
   Widget _buildAudioSelector({
     required String title,
     required String? filePath,
