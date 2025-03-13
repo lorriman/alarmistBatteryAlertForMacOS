@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:universal_platform/universal_platform.dart';
 
 import 'app.dart';
+import 'settings_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -92,7 +93,12 @@ class MyApp extends StatelessWidget {
         ),
       ),
       themeMode: ThemeMode.system, // Follows system theme
-      home: const CupertinoApp(
+      home: CupertinoApp(
+        initialRoute: '/main',
+        routes: {
+          '/main': (context) => BatteryMonitorApp(),
+          //'/settings': (context) => SettingsPage(),
+        },
         color: CupertinoColors.activeOrange,
         theme: CupertinoThemeData(primaryColor: CupertinoColors.activeOrange),
         home: BatteryMonitorApp(),

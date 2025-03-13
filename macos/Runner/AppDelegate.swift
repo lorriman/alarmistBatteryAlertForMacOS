@@ -7,6 +7,7 @@ import Foundation
 class AppDelegate: FlutterAppDelegate {
     // Instance of the status bar controller
     var statusBarController: StatusBarController?
+    var channel: FlutterMethodChannel? // Store the channel for later use
 
     // Instance of the popover that will display the Flutter UI
     var flutterUIPopover = NSPopover()
@@ -39,7 +40,7 @@ class AppDelegate: FlutterAppDelegate {
 
         // Initialize the status bar controller with the popover
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            self.statusBarController = StatusBarController(self.flutterUIPopover,mainFlutterWindow: self.mainFlutterWindow)
+            self.statusBarController = StatusBarController(self.flutterUIPopover,mainFlutterWindow: self.mainFlutterWindow, methodChannel: self.channel!)
             logToFile("StatusBarController initialized")
             if self.statusBarController == nil {
                 logToFile("Error: Status bar item button is nil")
@@ -51,13 +52,13 @@ class AppDelegate: FlutterAppDelegate {
         logToFile(mainFlutterWindow == nil ? "mainFlutterWindow=nil" : "mainFlutterWindow is not nil")
 
        // Set up the MethodChannel
-        let channel = FlutterMethodChannel(
+        channel = FlutterMethodChannel(
             name: "com.example.app/statusbar",
             binaryMessenger: flutterViewController.engine.binaryMessenger
         )
 
  // Handle method calls from Flutter
-        channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
+        channel?.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
             switch call.method {
             case "showPopover":
                 // Call the showPopover function from StatusBarController

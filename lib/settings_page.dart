@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path/path.dart' as path;
@@ -27,6 +28,8 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  static const platform = MethodChannel('com.example.app/statusbar');
+
   String? highChargePath;
   String? lowChargePath;
   final AudioPlayer highChargePlayer = AudioPlayer();
@@ -41,6 +44,20 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _loadSavedPaths();
     _setupAudioPlayerListeners();
+    platform.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'onPopoverHidden':
+          print('Popover hidden callback received from Swift');
+
+          Navigator.popUntil(
+              context, (route) => route.settings.name == '/main');
+          print('Navigated back to main view from settings');
+
+          break;
+        default:
+          print('Unknown method: ${call.method}');
+      }
+    });
   }
 
   @override

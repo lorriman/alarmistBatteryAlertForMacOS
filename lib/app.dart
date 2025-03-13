@@ -197,6 +197,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   Future<void> _bringToFront() async {
     if (UniversalPlatform.isMacOS) await showMacOSPopover();
+    Navigator.popUntil(context, (route) => route.settings.name == '/main');
     //await windowManager.show();
   }
 

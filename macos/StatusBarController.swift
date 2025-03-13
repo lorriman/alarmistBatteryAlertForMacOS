@@ -1,5 +1,6 @@
 
 import AppKit
+import FlutterMacOS
 
 class StatusBarController {
     // Instance of the status bar
@@ -14,11 +15,14 @@ class StatusBarController {
     // Reference to the main Flutter window
     private weak var mainFlutterWindow: NSWindow?
 
+    private let methodChannel: FlutterMethodChannel // Add the channel
+
     // Initializer for the StatusBarController class
-    init(_ popover: NSPopover, mainFlutterWindow: NSWindow?) {
+    init(_ popover: NSPopover, mainFlutterWindow: NSWindow?, methodChannel: FlutterMethodChannel) {
         logToFile("StatusBar started initializing")
         self.flutterUIPopover = popover
         self.mainFlutterWindow = mainFlutterWindow
+        self.methodChannel = methodChannel
         appStatusBar = NSStatusBar.system
         statusBarMenuItem = appStatusBar.statusItem(withLength: 28.0)
 
@@ -37,6 +41,7 @@ class StatusBarController {
 
             // Set the button's action to toggle the popover when clicked
             statusBarMenuButton.action = #selector(togglePopover(sender:))
+
             statusBarMenuButton.target = self
             logToFile("StatusBar finished initializing")
         } else {
@@ -69,8 +74,18 @@ class StatusBarController {
     // Function to hide the popover
     func hidePopover(_ sender: AnyObject) {
         // Hide the popover
+        logToFile("Popover hiding")
         flutterUIPopover.performClose(sender)
-        logToFile("Popover hidden")
+         logToFile("Popover hidden")
+
+         // Notify Flutter that the popover is hidden
+                methodChannel.invokeMethod("onPopoverHidden", arguments: nil) { result in
+                    if let error = result as? FlutterError {
+                        logToFile("Failed to notify Flutter of popover hidden: \(error.message ?? "Unknown error")")
+                    } else {
+                        logToFile("Successfully notified Flutter of popover hidden")
+                    }
+                }
 
         // Show the main Flutter window (optional, if you want to restore it)
         // mainFlutterWindow?.orderFront(nil)
