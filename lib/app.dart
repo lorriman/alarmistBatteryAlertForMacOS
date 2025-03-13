@@ -32,7 +32,8 @@ class BatteryMonitorApp extends StatefulWidget {
   State<BatteryMonitorApp> createState() => _BatteryMonitorAppState();
 }
 
-class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
+class _BatteryMonitorAppState extends State<BatteryMonitorApp>
+    with SingleTickerProviderStateMixin {
   final AudioPlayer _alertPlayer = AudioPlayer();
   final AudioPlayer _pingPlayer = AudioPlayer();
 
@@ -48,6 +49,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
   String? _highChargePath;
   String? _lowChargePath;
   int? _prevBatteryLevel;
+  bool _isAlerting = false;
   final Battery _battery = Battery();
   BatteryState? _batteryState;
   StreamSubscription<BatteryState>? _batteryStateSubscription;
@@ -59,17 +61,43 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
   bool _hasShownLowPing = false;
   BatteryState? _prevBatteryState;
 
+  late AnimationController _sweepController;
+  late Animation<double> _sweepAnimation;
+
   static int _instanceCount = 0;
 
   @override
   void initState() {
     super.initState();
+
     print('initState BatteryMonitorApp${this.hashCode}');
     _instanceCount += 1;
     assert(_instanceCount == 1);
+    _sweepController = AnimationController(
+      duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    )..repeat();
+
+    _sweepAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _sweepController,
+        curve: Curves.easeInOut,
+      ),
+    );
     //TrayManager.instance.addListener(this);
     _loadSettings();
     _startBatteryMonitoring();
+  }
+
+  @override
+  void dispose() {
+    //TrayManager.instance.removeListener(this);
+    print('disposing BatteryMonitorApp ');
+    _batteryStateSubscription?.cancel();
+    _alertPlayer.dispose();
+    _pingPlayer.dispose();
+    _sweepController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadSettings() async {
@@ -185,6 +213,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
+    _isAlerting = true;
+    setState(() {});
   }
 
   Future<void> _playLowChargeAudio({bool loop = true}) async {
@@ -197,6 +227,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
+    _isAlerting = true;
+    setState(() {});
   }
 
   Future<void> _bringToFront() async {
@@ -219,6 +251,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
   Future<void> _stopAudio() async {
     await _alertPlayer.stop();
     await _pingPlayer.stop();
+    _isAlerting = false;
+    setState(() {});
   }
 
   @override
@@ -235,16 +269,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
       windowManager.show();
       windowManager.restore();
     }
-  }
-
-  @override
-  void dispose() {
-    //TrayManager.instance.removeListener(this);
-    print('disposing BatteryMonitorApp ');
-    _batteryStateSubscription?.cancel();
-    _alertPlayer.dispose();
-    _pingPlayer.dispose();
-    super.dispose();
   }
 
   @override
@@ -471,7 +495,78 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
       children: [
         SizedBox(
           width: double.infinity,
-          child: CupertinoButton.filled(
+          child: AnimatedBuilder(
+            animation:
+                _isAlerting ? _sweepAnimation : AlwaysStoppedAnimation(0.0),
+            builder: (context, child) {
+              return CupertinoButton(
+                padding: EdgeInsets.zero,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(8.0),
+                  decoration: BoxDecoration(
+                    color: _isPaused
+                        ? CupertinoColors.systemRed
+                        : CupertinoTheme.of(context).primaryColor,
+                    gradient: _isAlerting
+                        ? LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              _isPaused
+                                  ? CupertinoColors.systemRed
+                                  : CupertinoTheme.of(context).primaryColor,
+                              CupertinoTheme.of(context)
+                                  .primaryColor
+                                  .withOpacity(_sweepAnimation.value),
+                              _isPaused
+                                  ? CupertinoColors.systemRed
+                                  : Colors
+                                      .grey, //CupertinoTheme.of(context).primaryColor,
+                            ],
+                            stops: [
+                              0.0,
+                              _sweepAnimation.value,
+                              1.0,
+                            ],
+                          )
+                        : null,
+                    borderRadius: BorderRadius.circular(8.0),
+                  ),
+                  child: Center(
+                    child: Text(
+                      _isPaused ? 'Resume Alerts' : 'Pause Alerts',
+                      style: const TextStyle(color: CupertinoColors.white),
+                    ),
+                  ),
+                ),
+                onPressed: () {
+                  setState(() {
+                    _isPaused = !_isPaused;
+                    final isResumed = !_isPaused;
+                    if (_isPaused) _stopAudio();
+                    if (isResumed) resetBringToFrontFlags();
+                  });
+                },
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  /*
+  Widget _buildActionButtons() {
+    return Column(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: CupertinoButton(
+            color: _isPaused
+                ? CupertinoColors.systemRed
+                : CupertinoTheme.of(context).primaryColor,
             child: Text(_isPaused ? 'Resume Alerts' : 'Pause Alerts'),
             onPressed: () {
               setState(() {
@@ -486,5 +581,5 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp> {
         const SizedBox(height: 16),
       ],
     );
-  }
+  } */
 }
