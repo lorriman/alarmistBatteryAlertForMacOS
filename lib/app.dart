@@ -556,30 +556,4 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       ],
     );
   }
-
-  /*
-  Widget _buildActionButtons() {
-    return Column(
-      children: [
-        SizedBox(
-          width: double.infinity,
-          child: CupertinoButton(
-            color: _isPaused
-                ? CupertinoColors.systemRed
-                : CupertinoTheme.of(context).primaryColor,
-            child: Text(_isPaused ? 'Resume Alerts' : 'Pause Alerts'),
-            onPressed: () {
-              setState(() {
-                _isPaused = !_isPaused;
-                final isResumed = !_isPaused;
-                if (_isPaused) _stopAudio();
-                if (isResumed) resetBringToFrontFlags();
-              });
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-      ],
-    );
-  } */
 }
