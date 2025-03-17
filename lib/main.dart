@@ -30,20 +30,21 @@ void main() async {
       await windowManager.minimize();
       await windowManager.show(); // Ensure it’s still accessible
     });
+
+    await TrayManager.instance.setIcon('assets/icons/app_icon.ico');
+    await TrayManager.instance.setTitle('My App');
+    await TrayManager.instance.setContextMenu(
+      Menu(
+        items: [
+          MenuItem(key: 'show', label: 'Show App'),
+          MenuItem.separator(),
+          MenuItem(key: 'exit', label: 'Exit'),
+        ],
+      ),
+    );
   }
 
   // Tray setup
-  await TrayManager.instance.setIcon('assets/icons/app_icon.ico');
-  await TrayManager.instance.setTitle('My App');
-  await TrayManager.instance.setContextMenu(
-    Menu(
-      items: [
-        MenuItem(key: 'show', label: 'Show App'),
-        MenuItem.separator(),
-        MenuItem(key: 'exit', label: 'Exit'),
-      ],
-    ),
-  );
 
   runApp(const MyApp());
 
