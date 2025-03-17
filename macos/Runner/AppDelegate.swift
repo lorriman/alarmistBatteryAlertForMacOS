@@ -69,6 +69,18 @@ class AppDelegate: FlutterAppDelegate {
                     logToFile("UNAVAILABLE Status bar button not available")
                     result(FlutterError(code: "UNAVAILABLE", message: "Status bar button not available", details: nil))
                 }
+               case "hideDockIcon":
+                self.hideDockIcon()
+                result(nil)
+               case "showDockIcon":
+               self.showDockIcon()
+               result(nil)
+            case "animateIcon":
+                self.statusBarController?.animateIcon()
+               result(nil)
+            case "resetIcon":
+                //self.statusBarController()
+                result(nil)
             default:
                 result(FlutterMethodNotImplemented)
             }
@@ -86,6 +98,28 @@ class AppDelegate: FlutterAppDelegate {
         }
         return true
     }
+
+     func showDockIcon() {
+            NSApp.setActivationPolicy(.regular)
+            //NSApp.activate(ignoringOtherApps: true)
+        }
+
+        func hideDockIcon() {
+            NSApp.setActivationPolicy(.accessory)
+            //mainFlutterWindow?.makeKeyAndOrderFront(nil)
+             if let statusBarController = statusBarController {
+                        //statusBarController.showPopover(self)
+                    }
+
+        }
+
+
+
+
+
+        override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
+          return true
+        }
 }
 
 /*

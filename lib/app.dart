@@ -25,6 +25,33 @@ Future<void> showMacOSPopover() async {
   }
 }
 
+Future<void> hideMacOSDockIcon() async {
+  try {
+    await platform.invokeMethod('hideDockIcon'); //see appDelegate.swift
+    print('hide dock icon from Flutter');
+  } on PlatformException catch (e) {
+    print('Failed to hide dock icon: ${e.message}');
+  }
+}
+
+Future<void> showMacOSDockIcon() async {
+  try {
+    await platform.invokeMethod('showDockIcon');
+    print('show dock icon shown from Flutter');
+  } on PlatformException catch (e) {
+    print('Failed to show dock icon: ${e.message}');
+  }
+}
+
+Future<void> animateMacOSIcons() async {
+  try {
+    await platform.invokeMethod('animateIcon');
+    print('animate icon from Flutter');
+  } on PlatformException catch (e) {
+    print('failed to animate icon: ${e.message}');
+  }
+}
+
 class BatteryMonitorApp extends StatefulWidget {
   const BatteryMonitorApp({super.key});
 
@@ -65,6 +92,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   static int _instanceCount = 0;
 
+  bool _animateIcons = true;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +115,20 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     //TrayManager.instance.addListener(this);
     _loadSettings();
     _startBatteryMonitoring();
+    //_timerForIconAnimation();
+    //_timerForDockAnimation();
+  }
+
+  _timerForIconAnimation() {
+    Timer.periodic(const Duration(milliseconds: 250), (timer) async {
+      if (_animateIcons) animateMacOSIcons();
+    });
+  }
+
+  _timerForDockAnimation() {
+    Timer.periodic(const Duration(milliseconds: 100), (timer) async {
+      if (_animateIcons) animateMacOSIcons();
+    });
   }
 
   @override
@@ -128,7 +171,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   }
 
   void _updateBatteryState(BatteryState state) async {
-    _batteryState = state;
+    //_batteryState = state;
     _isConnected = {BatteryState.charging, BatteryState.connectedNotCharging}
         .contains(state);
     _isCharging = state == BatteryState.charging;
@@ -202,7 +245,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     }
   }
 
-  Future<void> _playHighChargeAudio({bool loop = true}) async {
+  Future<void> _playHighChargeAudio(
+      {bool loop = true, bool test = false}) async {
     await _pingPlayer.stop();
     await _alertPlayer.setSource((_highChargePath ?? '') != ''
         ? DeviceFileSource(_highChargePath!)
@@ -212,11 +256,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
-    _isAlerting = true;
+    if (!test) _isAlerting = true;
     setState(() {});
   }
 
-  Future<void> _playLowChargeAudio({bool loop = true}) async {
+  Future<void> _playLowChargeAudio(
+      {bool loop = true, bool test = false}) async {
     await _pingPlayer.stop();
     await _alertPlayer.setSource((_lowChargePath ?? '') != ''
         ? DeviceFileSource(_lowChargePath!)
@@ -226,7 +271,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
-    _isAlerting = true;
+    if (!test) _isAlerting = true;
     setState(() {});
   }
 
@@ -307,8 +352,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                       setState(() => _highChargePath = path),
                   onLowChargePathChanged: (path) =>
                       setState(() => _lowChargePath = path),
-                  playDefaultHigh: () => _playHighChargeAudio(loop: false),
-                  playDefaultLow: () => _playLowChargeAudio(loop: false),
+                  playDefaultHigh: () =>
+                      _playHighChargeAudio(loop: false, test: true),
+                  playDefaultLow: () =>
+                      _playLowChargeAudio(loop: false, test: true),
                 ),
               ),
             ),
@@ -393,7 +440,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildThresholdControl(
-          pingText: 'warning ping 5% before',
+          pingText: 'pings from 5% before',
           title: 'High Charge Threshold',
           value: _highChargeLevel,
           pingEnabled: _highPingEnabled,
@@ -414,7 +461,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         ),
         const SizedBox(height: 30),
         _buildThresholdControl(
-          pingText: 'warning bong 5% before',
+          pingText: 'low pings from 5% before',
           title: 'Low Charge Threshold',
           value: _lowChargeLevel,
           pingEnabled: _lowPingEnabled,

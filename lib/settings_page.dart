@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path/path.dart' as path;
 
+import 'app.dart';
+
 typedef Future<void> PlayAudio();
 
 class SettingsPage extends StatefulWidget {
@@ -30,14 +32,18 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   static const platform = MethodChannel('com.example.app/statusbar');
 
-  String? highChargePath;
-  String? lowChargePath;
-  final AudioPlayer highChargePlayer = AudioPlayer();
-  final AudioPlayer lowChargePlayer = AudioPlayer();
-  bool isHighChargePlaying = false;
-  bool isLowChargePlaying = false;
+  static const _boxGap = 4.0;
+  static const _padding = 12.0;
+
+  String? _highChargePath;
+  String? _lowChargePath;
+  final AudioPlayer _highChargePlayer = AudioPlayer();
+  final AudioPlayer _lowChargePlayer = AudioPlayer();
+  bool _isHighChargePlaying = false;
+  bool _isLowChargePlaying = false;
   bool _bringToFrontOnAlert = true;
   bool _bringToFrontOnWarning = true;
+  bool _showInDock = true;
 
   @override
   void initState() {
@@ -48,10 +54,8 @@ class _SettingsPageState extends State<SettingsPage> {
       switch (call.method) {
         case 'onPopoverHidden':
           print('Popover hidden callback received from Swift');
-
           Navigator.popUntil(context, (route) => route.isFirst);
           print('Navigated back to main view from settings');
-
           break;
         default:
           print('Unknown method: ${call.method}');
@@ -61,21 +65,21 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   void dispose() {
-    highChargePlayer.dispose();
-    lowChargePlayer.dispose();
+    _highChargePlayer.dispose();
+    _lowChargePlayer.dispose();
     super.dispose();
   }
 
   void _setupAudioPlayerListeners() {
-    highChargePlayer.onPlayerComplete.listen((_) {
+    _highChargePlayer.onPlayerComplete.listen((_) {
       setState(() {
-        isHighChargePlaying = false;
+        _isHighChargePlaying = false;
       });
     });
 
-    lowChargePlayer.onPlayerComplete.listen((_) {
+    _lowChargePlayer.onPlayerComplete.listen((_) {
       setState(() {
-        isLowChargePlaying = false;
+        _isLowChargePlaying = false;
       });
     });
   }
@@ -83,10 +87,11 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _loadSavedPaths() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      highChargePath = prefs.getString('high_charge_path');
-      lowChargePath = prefs.getString('low_charge_path');
+      _highChargePath = prefs.getString('high_charge_path');
+      _lowChargePath = prefs.getString('low_charge_path');
       _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
       _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? true;
+      _showInDock = prefs.getBool('show_in_dock') ?? true;
     });
   }
 
@@ -94,6 +99,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('bring_to_front_alert', _bringToFrontOnAlert);
     await prefs.setBool('bring_to_front_warning', _bringToFrontOnWarning);
+    await prefs.setBool('show_in_dock', _showInDock);
   }
 
   Future<void> _selectAudioFile(
@@ -107,9 +113,9 @@ class _SettingsPageState extends State<SettingsPage> {
       onPathChanged(file.path);
       setState(() {
         if (key == 'high_charge_path') {
-          highChargePath = file.path;
+          _highChargePath = file.path;
         } else {
-          lowChargePath = file.path;
+          _lowChargePath = file.path;
         }
       });
     }
@@ -122,16 +128,16 @@ class _SettingsPageState extends State<SettingsPage> {
     onPathChanged('');
     setState(() {
       if (key == 'high_charge_path') {
-        highChargePath = null;
-        if (isHighChargePlaying) {
-          highChargePlayer.stop();
-          isHighChargePlaying = false;
+        _highChargePath = null;
+        if (_isHighChargePlaying) {
+          _highChargePlayer.stop();
+          _isHighChargePlaying = false;
         }
       } else {
-        lowChargePath = null;
-        if (isLowChargePlaying) {
-          lowChargePlayer.stop();
-          isLowChargePlaying = false;
+        _lowChargePath = null;
+        if (_isLowChargePlaying) {
+          _lowChargePlayer.stop();
+          _isLowChargePlaying = false;
         }
       }
     });
@@ -139,13 +145,13 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _playAudio(
       String? filePath, AudioPlayer player, bool isHighCharge) async {
-    if (isHighCharge ? isHighChargePlaying : isLowChargePlaying) {
+    if (isHighCharge ? _isHighChargePlaying : _isLowChargePlaying) {
       await player.stop();
       setState(() {
         if (isHighCharge) {
-          isHighChargePlaying = false;
+          _isHighChargePlaying = false;
         } else {
-          isLowChargePlaying = false;
+          _isLowChargePlaying = false;
         }
       });
     } else {
@@ -159,9 +165,9 @@ class _SettingsPageState extends State<SettingsPage> {
       setState(() {
         if (filePath != null) {
           if (isHighCharge) {
-            isHighChargePlaying = true;
+            _isHighChargePlaying = true;
           } else {
-            isLowChargePlaying = true;
+            _isLowChargePlaying = true;
           }
         }
       });
@@ -190,57 +196,47 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(_padding),
             child: Column(
               children: [
-                //_buildHeader("Settings"),
-                //const SizedBox(height: 16),
                 _buildAudioSelector(
                   title: "High Charge Sound",
-                  filePath: highChargePath,
-                  isPlaying: isHighChargePlaying,
+                  filePath: _highChargePath,
+                  isPlaying: _isHighChargePlaying,
                   onSelect: () => _selectAudioFile(
                     'high_charge_path',
                     widget.onHighChargePathChanged,
                   ),
-                  onPlayPause: () => _playAudio(
-                    highChargePath,
-                    highChargePlayer,
-                    true,
-                  ),
+                  onPlayPause: () =>
+                      _playAudio(_highChargePath, _highChargePlayer, true),
                   onReset: () => _resetAudioFile(
                     'high_charge_path',
                     widget.onHighChargePathChanged,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: _boxGap),
                 _buildAudioSelector(
                   title: "Low Charge Sound",
-                  filePath: lowChargePath,
-                  isPlaying: isLowChargePlaying,
+                  filePath: _lowChargePath,
+                  isPlaying: _isLowChargePlaying,
                   onSelect: () => _selectAudioFile(
                     'low_charge_path',
                     widget.onLowChargePathChanged,
                   ),
-                  onPlayPause: () => _playAudio(
-                    lowChargePath,
-                    lowChargePlayer,
-                    false,
-                  ),
+                  onPlayPause: () =>
+                      _playAudio(_lowChargePath, _lowChargePlayer, false),
                   onReset: () => _resetAudioFile(
                     'low_charge_path',
                     widget.onLowChargePathChanged,
                   ),
-
-                  // ... (keep existing low charge selector)
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: _boxGap),
                 Container(
                   decoration: BoxDecoration(
                     color: CupertinoTheme.of(context).barBackgroundColor,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(_padding),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -248,7 +244,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         'Bring to Front',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: _boxGap),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -261,6 +257,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             onChanged: (value) {
                               setState(() {
                                 _bringToFrontOnAlert = value;
+                                if (!_bringToFrontOnAlert) _showInDock = true;
                                 _saveBringToFrontSettings();
                               });
                             },
@@ -269,7 +266,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 4),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -292,9 +289,53 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                ),
+                ), //enclo
+                const SizedBox(height: _boxGap),
+                Container(
+                  decoration: BoxDecoration(
+                    color: CupertinoTheme.of(context).barBackgroundColor,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.all(_padding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      /*Text(
+                              'Dock',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),*/
+                      const SizedBox(height: _boxGap),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Show in Dock',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          CupertinoSwitch(
+                            value: _showInDock,
+                            onChanged: (value) {
+                              setState(() {
+                                _showInDock = value;
+                                if (!_showInDock) {
+                                  _bringToFrontOnAlert = true;
+                                  hideMacOSDockIcon();
+                                } else {
+                                  showMacOSDockIcon();
+                                }
+                                _saveBringToFrontSettings();
+                              });
+                            },
+                            activeColor:
+                                CupertinoTheme.of(context).primaryColor,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ), // sing container
               ],
-            ),
+            ), //containing column
           ),
         ),
       ),
@@ -362,7 +403,7 @@ class _SettingsPageState extends State<SettingsPage> {
         color: CupertinoTheme.of(context).barBackgroundColor,
         borderRadius: BorderRadius.circular(12),
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(_padding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -464,59 +505,3 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 }
-
-/* import 'package:flutter/cupertino.dart';
-import 'package:file_selector/file_selector.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:audioplayers/audioplayers.dart';
-
-class SettingsPage extends StatelessWidget {
-  final Function(String) onHighChargePathChanged;
-  final Function(String) onLowChargePathChanged;
-
-  const SettingsPage({
-    super.key,
-    required this.onHighChargePathChanged,
-    required this.onLowChargePathChanged,
-  });
-
-  Future<void> _selectAudioFile(
-      String key, Function(String) onPathChanged) async {
-    final typeGroup = XTypeGroup(label: 'Audio', extensions: ['mp3', 'aac']);
-    final file = await openFile(acceptedTypeGroups: [typeGroup]);
-    if (file != null) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, file.path);
-      onPathChanged(file.path);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(
-        middle: Text('Settings'),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              CupertinoButton(
-                child: const Text('Select High Charge Audio'),
-                onPressed: () => _selectAudioFile(
-                    'high_charge_path', onHighChargePathChanged),
-              ),
-              CupertinoButton(
-                child: const Text('Select Low Charge Audio'),
-                onPressed: () =>
-                    _selectAudioFile('low_charge_path', onLowChargePathChanged),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-*/
