@@ -2,6 +2,7 @@ import Cocoa
 import FlutterMacOS
 import os.log
 import Foundation
+import AppKit
 
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -12,10 +13,12 @@ class AppDelegate: FlutterAppDelegate {
     // Instance of the popover that will display the Flutter UI
     var flutterUIPopover = NSPopover()
 
+    private var animateDockIndex: Int = 3 //the first two are B&W for the statusbar
+
     override init() {
-        logToFile("AppDelegate: FlutterAppDelegate init")
         // Set the popover behavior to transient, meaning it will close when the user clicks outside of it
         flutterUIPopover.behavior = .transient
+        //setDockIcon("")
     }
 
     // Function to determine whether the application should terminate when the last window is closed
@@ -23,6 +26,24 @@ class AppDelegate: FlutterAppDelegate {
         // Return false to keep the application running even if all windows are closed
         return false
     }
+
+    //quit if secondary instance
+    override func applicationWillFinishLaunching(_ notification: Notification) {
+            let bundleID = Bundle.main.bundleIdentifier!
+            let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+
+            if runningApps.count > 1 {
+                for app in runningApps {
+                    if app != NSRunningApplication.current {
+                        logToFile("2nd instance of app, quitting")
+                        app.activate(options: .activateIgnoringOtherApps)
+                        NSApp.terminate(nil) // Quit before fully launching
+                        exit(0)
+                        break
+                    }
+                }
+            }
+        }
 
     // Function called when the application has finished launching
     override func applicationDidFinishLaunching(_ aNotification: Notification) {
@@ -75,11 +96,18 @@ class AppDelegate: FlutterAppDelegate {
                case "showDockIcon":
                self.showDockIcon()
                result(nil)
-            case "animateIcon":
+            case "animateStatusBarIcon":
                 self.statusBarController?.animateIcon()
-               result(nil)
-            case "resetIcon":
-                //self.statusBarController()
+                result(nil)
+            case "animateDockIcon":
+                self.animateDockIcon()
+                result(nil)
+            case "resetStatusBarIcon":
+                self.statusBarController?.resetIcon()
+                result(nil)
+            case "resetDockIcon":
+                self.resetDockIcon()
+                //setDockIcon("AppIcon")
                 result(nil)
             default:
                 result(FlutterMethodNotImplemented)
@@ -114,6 +142,30 @@ class AppDelegate: FlutterAppDelegate {
         }
 
 
+        func setDockIcon(_ iconAsset : String) {
+            // Load your image (e.g., from the asset catalog or a file)
+            //assert(iconAsset !="" , NSLog("iconAsset is empty") )
+            //assert(iconAsset !="" , {return NSLog("iconAsset is empty string")}() )
+            if let newIcon = NSImage(named: iconAsset) {
+                // Set the new icon to the Dock
+                NSApplication.shared.dockTile.contentView = NSImageView(image: newIcon)
+                NSApplication.shared.dockTile.display()
+            } else {
+                print("Error: Could not load the custom Dock icon image from assets:" + iconAsset)
+            }
+        }
+
+        func animateDockIcon(){
+               setDockIcon("DockAnimate256_" + String(animateDockIndex) )
+               animateDockIndex += 1
+               if animateDockIndex == 13 {
+                   animateDockIndex = 1
+               }
+        }
+
+        func resetDockIcon(){
+            NSApplication.shared.applicationIconImage=nil;
+        }
 
 
 
@@ -121,6 +173,14 @@ class AppDelegate: FlutterAppDelegate {
           return true
         }
 }
+
+func consoleLogAssert(_ message: String, line: Int = #line, function: String = #function, file: String = #file) -> String {
+    let location = "\(line) \(function) \(file)"
+    let s = message + " at " + location
+    NSLog(s)
+    return s
+}
+
 
 /*
 import Cocoa

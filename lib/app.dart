@@ -43,9 +43,36 @@ Future<void> showMacOSDockIcon() async {
   }
 }
 
-Future<void> animateMacOSIcons() async {
+Future<void> resetMacOSDockIcon() async {
   try {
-    await platform.invokeMethod('animateIcon');
+    await platform.invokeMethod('resetDockIcon');
+    print('show dock icon shown from Flutter');
+  } on PlatformException catch (e) {
+    print('Failed to show dock icon: ${e.message}');
+  }
+}
+
+Future<void> resetMacOSStatusBarIcon() async {
+  try {
+    await platform.invokeMethod('resetStatusBarIcon');
+    print('show original statusbar icon from Flutter');
+  } on PlatformException catch (e) {
+    print('Failed to show status bar icon: ${e.message}');
+  }
+}
+
+Future<void> animateMacOSStatusBarIcon() async {
+  try {
+    await platform.invokeMethod('animateStatusBarIcon');
+    print('animate icon from Flutter');
+  } on PlatformException catch (e) {
+    print('failed to animate icon: ${e.message}');
+  }
+}
+
+Future<void> animateMacOSDockIcon() async {
+  try {
+    await platform.invokeMethod('animateDockIcon');
     print('animate icon from Flutter');
   } on PlatformException catch (e) {
     print('failed to animate icon: ${e.message}');
@@ -77,30 +104,44 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   String? _lowChargePath;
   int? _prevBatteryLevel;
   bool _isAlerting = false;
+
   final Battery _battery = Battery();
   StreamSubscription<BatteryState>? _batteryStateSubscription;
+  BatteryState? _prevBatteryState;
 
   bool _bringToFrontOnAlert = true;
   bool _bringToFrontOnWarning = true;
   bool _hasShownAlert = false;
   bool _hasShownHighPing = false;
   bool _hasShownLowPing = false;
-  BatteryState? _prevBatteryState;
 
   late AnimationController _sweepController;
   late Animation<double> _sweepAnimation;
 
+  late Timer _timerForStatusBarIconAnimation;
+  late Timer _timerForDockIconAnimation;
+
   static int _instanceCount = 0;
 
-  bool _animateIcons = true;
+  bool _animateIcons = false;
 
   @override
   void initState() {
     super.initState();
-
-    print('initState BatteryMonitorApp${this.hashCode}');
-    _instanceCount += 1;
+    print('initState BatteryMonitorApp: ${this.hashCode}');
+    _instanceCount +=
+        1; //flutter can create two instances under some conditions
     assert(_instanceCount == 1);
+
+    _loadSettings();
+    _initPausebuttonAnimators();
+    _initTimerForStatusBarIconAnimation();
+    _initTimerForDockIconAnimation();
+    _startBatteryMonitoring();
+    //TrayManager.instance.addListener(this);
+  }
+
+  void _initPausebuttonAnimators() {
     _sweepController = AnimationController(
       duration: const Duration(milliseconds: 1500),
       vsync: this,
@@ -112,22 +153,19 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         curve: Curves.easeInOut,
       ),
     );
-    //TrayManager.instance.addListener(this);
-    _loadSettings();
-    _startBatteryMonitoring();
-    //_timerForIconAnimation();
-    //_timerForDockAnimation();
   }
 
-  _timerForIconAnimation() {
-    Timer.periodic(const Duration(milliseconds: 250), (timer) async {
-      if (_animateIcons) animateMacOSIcons();
+  _initTimerForStatusBarIconAnimation() {
+    _timerForStatusBarIconAnimation =
+        Timer.periodic(const Duration(milliseconds: 150), (timer) async {
+      if (_animateIcons) animateMacOSStatusBarIcon();
     });
   }
 
-  _timerForDockAnimation() {
-    Timer.periodic(const Duration(milliseconds: 100), (timer) async {
-      if (_animateIcons) animateMacOSIcons();
+  _initTimerForDockIconAnimation() {
+    _timerForDockIconAnimation =
+        Timer.periodic(const Duration(milliseconds: 40), (timer) async {
+      if (_animateIcons) animateMacOSDockIcon();
     });
   }
 
@@ -135,6 +173,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   void dispose() {
     //TrayManager.instance.removeListener(this);
     print('disposing BatteryMonitorApp ');
+    _timerForDockIconAnimation.cancel();
+    _timerForStatusBarIconAnimation.cancel();
     _batteryStateSubscription?.cancel();
     _alertPlayer.dispose();
     _pingPlayer.dispose();
@@ -146,7 +186,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       _highChargeLevel = prefs.getInt('high_charge') ?? 80;
-      _lowChargeLevel = prefs.getInt('low_charge') ?? 30;
+      _lowChargeLevel = prefs.getInt('low_charge') ?? 20;
       _highPingEnabled = prefs.getBool('high_ping') ?? true;
       _lowPingEnabled = prefs.getBool('low_ping') ?? true;
       _highChargePath = prefs.getString('high_charge_path');
@@ -179,7 +219,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
     // Reset flags when charging state changes
     if (_prevBatteryState != state) {
+      _animateIcons = false;
       resetBringToFrontFlags();
+      resetMacOSDockIcon();
+      resetMacOSStatusBarIcon();
     }
     _prevBatteryState = state;
 
@@ -207,6 +250,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     if (_isConnected) {
       if (_batteryLevel >= _highChargeLevel) {
         _playHighChargeAudio();
+        _animateIcons = true;
         if (_bringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
@@ -226,6 +270,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     } else {
       if (_batteryLevel <= _lowChargeLevel) {
         _playLowChargeAudio();
+        _animateIcons = true;
         if (_bringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
@@ -527,7 +572,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               CupertinoSwitch(
                 value: pingEnabled,
                 onChanged: onChangedSwitch,
-                activeColor: CupertinoTheme.of(context).primaryColor,
+                activeTrackColor: CupertinoTheme.of(context).primaryColor,
               ),
             ],
           ),
@@ -564,7 +609,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                                   : CupertinoTheme.of(context).primaryColor,
                               CupertinoTheme.of(context)
                                   .primaryColor
-                                  .withOpacity(_sweepAnimation.value),
+                                  .withValues(alpha: _sweepAnimation.value),
                               _isPaused
                                   ? CupertinoColors.systemRed
                                   : Colors

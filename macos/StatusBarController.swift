@@ -22,7 +22,7 @@ class StatusBarController {
 
     // Initializer for the StatusBarController class
     init(_ popover: NSPopover, mainFlutterWindow: NSWindow?, methodChannel: FlutterMethodChannel) {
-        logToFile("StatusBar started initializing")
+
         self.flutterUIPopover = popover
         self.mainFlutterWindow = mainFlutterWindow
         self.methodChannel = methodChannel
@@ -46,7 +46,7 @@ class StatusBarController {
             statusBarMenuButton.action = #selector(togglePopover(sender:))
 
             statusBarMenuButton.target = self
-            logToFile("StatusBar finished initializing")
+
         } else {
             logToFile("statusBarMenuButton did not assign")
         }
@@ -68,27 +68,21 @@ class StatusBarController {
         if let statusBarMenuButton = statusBarMenuItem.button {
             // Hide the main Flutter window
             mainFlutterWindow?.orderOut(nil)
-            logToFile("Main Flutter window hidden")
 
             // Show the popover
             flutterUIPopover.show(relativeTo: statusBarMenuButton.bounds, of: statusBarMenuButton, preferredEdge: NSRectEdge.maxY)
-            logToFile("Popover shown")
         }
     }
 
     // Function to hide the popover
     func hidePopover(_ sender: AnyObject) {
         // Hide the popover
-        logToFile("Popover hiding")
         flutterUIPopover.performClose(sender)
-         logToFile("Popover hidden")
 
          // Notify Flutter that the popover is hidden
                 methodChannel.invokeMethod("onPopoverHidden", arguments: nil) { result in
                     if let error = result as? FlutterError {
                         logToFile("Failed to notify Flutter of popover hidden: \(error.message ?? "Unknown error")")
-                    } else {
-                        logToFile("Successfully notified Flutter of popover hidden")
                     }
                 }
 
@@ -100,7 +94,7 @@ class StatusBarController {
     func animateIcon(){
      if let statusBarMenuButton = statusBarMenuItem.button {
                 // Set the button's image
-                if let iconImage = NSImage(named: "cherrytop"+String(animateIndex)+".png") {
+                if let iconImage = NSImage(named: "cherrytop" + String(animateIndex) + ".png") {
                     statusBarMenuButton.image = iconImage
                 } else {
                     logToFile("Icon image not found, using fallback")
@@ -116,6 +110,31 @@ class StatusBarController {
            if animateIndex == 3 {
                animateIndex = 1
            }
+
+    }
+
+    func resetIcon(){
+
+           if let statusBarMenuButton = statusBarMenuItem.button {
+                // Set the button's image
+                if let iconImage = NSImage(named: "icon") {
+                    statusBarMenuButton.image = iconImage
+                } else {
+                    logToFile("Icon image not found, using fallback")
+                    statusBarMenuButton.title = "App" // Fallback to text
+                }
+
+                statusBarMenuButton.image?.size = NSSize(width: 32.0, height: 32.0)
+                statusBarMenuButton.image?.isTemplate = true
+
+                // Set the button's action to toggle the popover when clicked
+                statusBarMenuButton.action = #selector(togglePopover(sender:))
+
+                statusBarMenuButton.target = self
+
+            } else {
+                logToFile("statusBarMenuButton did not assign")
+            }
 
     }
 
