@@ -261,7 +261,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 _saveBringToFrontSettings();
                               });
                             },
-                            activeColor:
+                            activeTrackColor:
                                 CupertinoTheme.of(context).primaryColor,
                           ),
                         ],
@@ -282,7 +282,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 _saveBringToFrontSettings();
                               });
                             },
-                            activeColor:
+                            activeTrackColor:
                                 CupertinoTheme.of(context).primaryColor,
                           ),
                         ],
@@ -326,7 +326,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 _saveBringToFrontSettings();
                               });
                             },
-                            activeColor:
+                            activeTrackColor:
                                 CupertinoTheme.of(context).primaryColor,
                           ),
                         ],
