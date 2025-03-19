@@ -76,7 +76,6 @@ android/key.properties
 #*.xcworkspace
 #*.xcodeproj
 Pods/
-build/
 DerivedData/
 Flutter/App.framework
 Flutter/Flutter.framework

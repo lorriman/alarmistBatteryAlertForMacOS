@@ -6,8 +6,7 @@ import Foundation
 
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
-        NSLog("NSLog MainFlutterWindow: NSWindow awakeFromNib")
-        os_log("os_log MainFlutterWindow: NSWindow awakeFromNib")
+
 
         // Create a temporary NSImageView to display the PNG
           let imageView = NSImageView()
@@ -18,18 +17,31 @@ class MainFlutterWindow: NSWindow {
           // Add the image view to the window
           self.contentView?.addSubview(imageView)
 
-
-
     let flutterViewController = FlutterViewController()
+
+/* not working
+    flutterViewController.view.wantsLayer = true
+
+          if #available(macOS 10.14, *) {
+               NSLog("setting background")
+                          self.appearance = NSAppearance(named: .aqua) // Follows system appearance
+                          updateBackgroundColor()
+                      } else {
+                          // Fallback for older macOS versions
+                          self.backgroundColor = .white
+                      }
+*/
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
 
-     flutterViewController.view.wantsLayer = true
-     flutterViewController.view.layer?.backgroundColor = NSColor.white.cgColor
 
-    self.setFrame(windowFrame, display: true)
 
-      
+
+     //flutterViewController.view.layer?.backgroundColor = NSColor.white.cgColor
+
+    //self.setFrame(windowFrame, display: true)
+
+      /*
       // Add FlutterMethodChannel platform code
           FlutterMethodChannel(
             name: "launch_at_startup", binaryMessenger: flutterViewController.engine.binaryMessenger
@@ -47,13 +59,24 @@ class MainFlutterWindow: NSWindow {
               result(FlutterMethodNotImplemented)
             }
           }
-      
+      */
+
+
     RegisterGeneratedPlugins(registry: flutterViewController)
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            imageView.removeFromSuperview()
+/*
+        DispatchQueue.main.asyncAfter(deadline: .now() ) {
+         //   imageView.removeFromSuperview()
         }
-
+*/
     super.awakeFromNib()
   }
+
+    //currently not working
+    @objc private func updateBackgroundColor() {
+        if #available(macOS 10.14, *) {
+            let isDarkMode = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            self.backgroundColor = isDarkMode ? .black : .white
+        }
+    }
+
 }

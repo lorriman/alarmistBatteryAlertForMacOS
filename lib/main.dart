@@ -18,18 +18,23 @@ void main() async {
   // Window manager setup
 
   if (UniversalPlatform.isDesktop) {
+    /*
     await windowManager.ensureInitialized();
     //sleep(Duration(seconds: 2));
     WindowOptions windowOptions = const WindowOptions(
       size: Size(360, 650),
       center: true,
       skipTaskbar: false,
+      title: "Alarmist Battery Alert",
+      windowButtonVisibility: false,
+      //titleBarStyle: TitleBarStyle.hidden,
     );
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.minimize();
       await windowManager.show(); // Ensure it’s still accessible
     });
-
+  */
+    /*
     await TrayManager.instance.setIcon('assets/icons/app_icon.ico');
     await TrayManager.instance.setTitle('My App');
     await TrayManager.instance.setContextMenu(
@@ -40,7 +45,7 @@ void main() async {
           MenuItem(key: 'exit', label: 'Exit'),
         ],
       ),
-    );
+    ); */
   }
 
   // Tray setup
