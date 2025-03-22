@@ -32,7 +32,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   static const platform = MethodChannel('com.example.app/statusbar');
 
-  static const _boxGap = 4.0;
+  static const _boxGap = 2.0;
   static const _padding = 12.0;
 
   String? _highChargePath;
@@ -228,6 +228,31 @@ class _SettingsPageState extends State<SettingsPage> {
                   onReset: () => _resetAudioFile(
                     'low_charge_path',
                     widget.onLowChargePathChanged,
+                  ),
+                ),
+                const SizedBox(height: _boxGap),
+
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Warning pings',
+                        style: TextStyle(
+                          color: CupertinoTheme.of(context)
+                              .textTheme
+                              .textStyle
+                              .color,
+                        ),
+                      ),
+                      CupertinoSwitch(
+                        value: true,
+                        onChanged: (val) {}, //onChangedSwitch,
+                        activeTrackColor:
+                            CupertinoTheme.of(context).primaryColor,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: _boxGap),

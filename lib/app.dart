@@ -93,6 +93,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   int _lowChargeLevel = 25;
   bool _highPingEnabled = true;
   bool _lowPingEnabled = true;
+  bool _pingsEnabled = false;
   bool _isPaused = false;
   bool _isSnoozed = false;
   String? _highChargePath;
@@ -200,10 +201,11 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     setState(() {
       _highChargeLevel = prefs.getInt('high_charge') ?? 80;
       _lowChargeLevel = prefs.getInt('low_charge') ?? 20;
-      _highPingEnabled = prefs.getBool('high_ping') ?? true;
-      _lowPingEnabled = prefs.getBool('low_ping') ?? true;
+      _highPingEnabled = prefs.getBool('high_ping') ?? false;
+      _lowPingEnabled = prefs.getBool('low_ping') ?? false;
       _highChargePath = prefs.getString('high_charge_path');
       _lowChargePath = prefs.getString('low_charge_path');
+      _pingsEnabled = prefs.getBool('pings') ?? false;
       _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
       _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? false;
     });
@@ -215,6 +217,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     await prefs.setInt('low_charge', _lowChargeLevel);
     await prefs.setBool('high_ping', _highPingEnabled);
     await prefs.setBool('low_ping', _lowPingEnabled);
+    await prefs.setBool('pings', _pingsEnabled);
   }
 
   void _startBatteryMonitoring() {
@@ -660,7 +663,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         if (_isSnoozed) ...[
           const SizedBox(height: 30), // Equal spacing above
           Container(
-            height: 50,
+            height: 110,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -720,7 +723,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           onChanged: onChangedValue,
           activeColor: CupertinoTheme.of(context).primaryColor,
         ),
-        Padding(
+        /*Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -738,7 +741,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               ),
             ],
           ),
-        ),
+        ),*/
       ],
     );
   }
