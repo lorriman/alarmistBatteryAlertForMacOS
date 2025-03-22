@@ -50,7 +50,7 @@ void main() async {
 
   // Tray setup
 
-  runApp(const MyApp());
+  runApp(MyApp());
 
   //const platform = MethodChannel('com.example/macos');
   //await platform.invokeMethod('closeInitialWindow');
@@ -68,6 +68,20 @@ class BatteryMonitorAppRoot extends StatelessWidget {
 }
 
 class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return CupertinoApp(
+      theme: CupertinoThemeData(
+        brightness: MediaQuery.of(context).platformBrightness, // Light or dark
+        primaryColor: CupertinoColors.systemPurple,
+      ),
+      home: const BatteryMonitorApp(),
+    );
+  }
+}
+
+/*
+class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
@@ -75,32 +89,39 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Alarmist Battery Alert',
       theme: ThemeData(
-        // Light theme (optional, can be customized further)
         brightness: Brightness.light,
         cupertinoOverrideTheme: const CupertinoThemeData(
           brightness: Brightness.light,
           primaryColor: CupertinoColors.activeBlue,
-          applyThemeToAll: true,
           scaffoldBackgroundColor: CupertinoColors.extraLightBackgroundGray,
+          textTheme: CupertinoTextThemeData(
+            primaryColor: CupertinoColors.black,
+            textStyle: TextStyle(
+              color: CupertinoColors.black, // Default text color for light mode
+              fontSize: 16,
+            ),
+          ),
         ),
       ),
       darkTheme: ThemeData(
-        // Dark theme (optional, can be customized further)
         brightness: Brightness.dark,
         cupertinoOverrideTheme: const CupertinoThemeData(
           brightness: Brightness.dark,
           primaryColor: CupertinoColors.activeBlue,
-          applyThemeToAll: true,
           scaffoldBackgroundColor: CupertinoColors.darkBackgroundGray,
+          textTheme: CupertinoTextThemeData(
+            primaryColor: CupertinoColors.white,
+            textStyle: TextStyle(
+              color: CupertinoColors.white, // Default text color for dark mode
+              fontSize: 16,
+            ),
+          ),
         ),
       ),
-      themeMode: ThemeMode.system, // Follows system theme
-      home: CupertinoApp(
-        color: CupertinoColors.systemCyan,
-        theme: CupertinoThemeData(primaryColor: CupertinoColors.systemCyan),
-        home: BatteryMonitorApp(),
-      ),
+      themeMode: ThemeMode.system,
+      home: const BatteryMonitorApp(),
       debugShowCheckedModeBanner: false,
     );
   }
 }
+*/

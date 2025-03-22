@@ -11,6 +11,7 @@ import 'package:window_manager/window_manager.dart';
 import 'settings_page.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/services.dart';
+import 'alert_bottomsheet.dart';
 
 // Define the MethodChannel
 const platform = MethodChannel('com.example.app/statusbar');
@@ -19,7 +20,7 @@ const platform = MethodChannel('com.example.app/statusbar');
 Future<void> showMacOSPopover() async {
   try {
     await platform.invokeMethod('showPopover');
-    print('Popover shown from Flutter');
+    //print('Popover shown from Flutter');
   } on PlatformException catch (e) {
     print('Failed to show popover: ${e.message}');
   }
@@ -28,7 +29,7 @@ Future<void> showMacOSPopover() async {
 Future<void> hideMacOSDockIcon() async {
   try {
     await platform.invokeMethod('hideDockIcon'); //see appDelegate.swift
-    print('hide dock icon from Flutter');
+    // print('hide dock icon from Flutter');
   } on PlatformException catch (e) {
     print('Failed to hide dock icon: ${e.message}');
   }
@@ -37,7 +38,7 @@ Future<void> hideMacOSDockIcon() async {
 Future<void> showMacOSDockIcon() async {
   try {
     await platform.invokeMethod('showDockIcon');
-    print('show dock icon shown from Flutter');
+    //print('show dock icon shown from Flutter');
   } on PlatformException catch (e) {
     print('Failed to show dock icon: ${e.message}');
   }
@@ -46,7 +47,7 @@ Future<void> showMacOSDockIcon() async {
 Future<void> resetMacOSDockIcon() async {
   try {
     await platform.invokeMethod('resetDockIcon');
-    print('show dock icon shown from Flutter');
+    //print('show dock icon shown from Flutter');
   } on PlatformException catch (e) {
     print('Failed to show dock icon: ${e.message}');
   }
@@ -55,7 +56,7 @@ Future<void> resetMacOSDockIcon() async {
 Future<void> resetMacOSStatusBarIcon() async {
   try {
     await platform.invokeMethod('resetStatusBarIcon');
-    print('show original statusbar icon from Flutter');
+    //print('show original statusbar icon from Flutter');
   } on PlatformException catch (e) {
     print('Failed to show status bar icon: ${e.message}');
   }
@@ -64,7 +65,7 @@ Future<void> resetMacOSStatusBarIcon() async {
 Future<void> animateMacOSStatusBarIcon() async {
   try {
     await platform.invokeMethod('animateStatusBarIcon');
-    print('animate icon from Flutter');
+    //print('animate icon from Flutter');
   } on PlatformException catch (e) {
     print('failed to animate icon: ${e.message}');
   }
@@ -73,7 +74,7 @@ Future<void> animateMacOSStatusBarIcon() async {
 Future<void> animateMacOSDockIcon() async {
   try {
     await platform.invokeMethod('animateDockIcon');
-    print('animate icon from Flutter');
+    //print('animate icon from Flutter');
   } on PlatformException catch (e) {
     print('failed to animate icon: ${e.message}');
   }
@@ -100,6 +101,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   bool _highPingEnabled = true;
   bool _lowPingEnabled = true;
   bool _isPaused = false;
+  bool _isSnoozed = false; // New variable for snooze
   String? _highChargePath;
   String? _lowChargePath;
   int? _prevBatteryLevel;
@@ -120,6 +122,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   late Timer _timerForStatusBarIconAnimation;
   late Timer _timerForDockIconAnimation;
+  Timer? _snoozeTimer; // New timer for snooze
 
   static int _instanceCount = 0;
 
@@ -175,6 +178,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     print('disposing BatteryMonitorApp ');
     _timerForDockIconAnimation.cancel();
     _timerForStatusBarIconAnimation.cancel();
+    _snoozeTimer?.cancel(); // Cancel snooze timer
     _batteryStateSubscription?.cancel();
     _alertPlayer.dispose();
     _pingPlayer.dispose();
@@ -211,7 +215,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   }
 
   void _updateBatteryState(BatteryState state) async {
-    //_batteryState = state;
     _isConnected = {BatteryState.charging, BatteryState.connectedNotCharging}
         .contains(state);
     _isCharging = state == BatteryState.charging;
@@ -223,6 +226,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       resetBringToFrontFlags();
       resetMacOSDockIcon();
       resetMacOSStatusBarIcon();
+      // Close the bottom sheet
+      if (ModalRoute.of(context)?.isCurrent == false) {
+        Navigator.pop(context);
+      }
     }
     _prevBatteryState = state;
 
@@ -238,7 +245,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   }
 
   void _handleBatteryChanges() {
-    if (_isPaused) {
+    if (_isPaused || _isSnoozed) {
       _stopAudio();
       return;
     }
@@ -254,6 +261,59 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         if (_bringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
+          if (false)
+            showCupertinoSheet(
+              context: context,
+              pageBuilder: (context) => Container(
+                  height: 300,
+                  color: CupertinoTheme.of(context).scaffoldBackgroundColor,
+                  child: BatteryAlertBottomSheet(
+                    onPause: () {
+                      setState(() {
+                        _isPaused = true;
+                        _stopAudio();
+                      });
+                      Navigator.pop(context);
+                    },
+                    onSnooze: () {
+                      setState(() {
+                        _isSnoozed = true;
+                        _stopAudio();
+                        _snoozeTimer?.cancel();
+                        _snoozeTimer = Timer(Duration(minutes: 10), () {
+                          setState(() => _isSnoozed = false);
+                        });
+                      });
+                      Navigator.pop(context);
+                    },
+                  ) //Center(child: Text('New Cupertino Sheet')),
+                  ),
+            );
+
+          if (true)
+            showCupertinoModalPopup(
+              context: context,
+              builder: (context) => BatteryAlertBottomSheet(
+                onPause: () {
+                  setState(() {
+                    _isPaused = true;
+                    _stopAudio();
+                  });
+                  Navigator.pop(context);
+                },
+                onSnooze: () {
+                  setState(() {
+                    _isSnoozed = true;
+                    _stopAudio();
+                    _snoozeTimer?.cancel();
+                    _snoozeTimer = Timer(Duration(minutes: 10), () {
+                      setState(() => _isSnoozed = false);
+                    });
+                  });
+                  Navigator.pop(context);
+                },
+              ),
+            );
         }
       } else if (_highPingEnabled &&
           _batteryLevel >= _highChargeLevel - 5 &&
@@ -274,6 +334,59 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         if (_bringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
+          if (true)
+            showCupertinoSheet(
+              context: context,
+              pageBuilder: (context) => Container(
+                height: 300,
+                color: CupertinoTheme.of(context).scaffoldBackgroundColor,
+                child: BatteryAlertBottomSheet(
+                  onPause: () {
+                    setState(() {
+                      _isPaused = true;
+                      _stopAudio();
+                    });
+                    Navigator.pop(context);
+                  },
+                  onSnooze: () {
+                    setState(() {
+                      _isSnoozed = true;
+                      _stopAudio();
+                      _snoozeTimer?.cancel();
+                      _snoozeTimer = Timer(Duration(minutes: 10), () {
+                        setState(() => _isSnoozed = false);
+                      });
+                    });
+                    Navigator.pop(context);
+                  },
+                ), //Center(child: Text('New Cupertino Sheet')),
+              ),
+            );
+
+          if (false)
+            showCupertinoModalPopup(
+              context: context,
+              builder: (context) => BatteryAlertBottomSheet(
+                onPause: () {
+                  setState(() {
+                    _isPaused = true;
+                    _stopAudio();
+                  });
+                  Navigator.pop(context);
+                },
+                onSnooze: () {
+                  setState(() {
+                    _isSnoozed = true;
+                    _stopAudio();
+                    _snoozeTimer?.cancel();
+                    _snoozeTimer = Timer(Duration(minutes: 10), () {
+                      setState(() => _isSnoozed = false);
+                    });
+                  });
+                  Navigator.pop(context);
+                },
+              ),
+            );
         }
       } else if (_lowPingEnabled &&
           _batteryLevel <= _lowChargeLevel + 5 &&
@@ -322,8 +435,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   Future<void> _bringToFront() async {
     if (UniversalPlatform.isMacOS) await showMacOSPopover();
-    Navigator.popUntil(
-        context, (route) => route.isFirst); //settings.name == '/main');
+    //with a bottomsheet we no longer need to pop the settings
+    //Navigator.popUntil(context, (route) => route.isFirst);
     //await windowManager.show();
   }
 
@@ -390,7 +503,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               CupertinoIcons.settings,
               color: CupertinoTheme.of(context).primaryColor,
             ),
-            onPressed: () => Navigator.of(context).push(
+            onPressed: () => Navigator.of(context)
+                .push(
               CupertinoPageRoute(
                 builder: (_) => SettingsPage(
                   onHighChargePathChanged: (path) =>
@@ -403,7 +517,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                       _playLowChargeAudio(loop: false, test: true),
                 ),
               ),
-            ),
+            )
+                .then((value) {
+              _loadSettings();
+            }),
           ),
         ),
         child: SafeArea(
@@ -431,7 +548,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       scaffoldBackgroundColor: CupertinoColors.extraLightBackgroundGray,
       textTheme: const material.TextTheme(
         headlineSmall: TextStyle(
-          //1 fontSize: 36,
           fontWeight: FontWeight.bold,
           color: CupertinoColors.black,
         ),
@@ -447,7 +563,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       scaffoldBackgroundColor: CupertinoColors.darkBackgroundGray,
       textTheme: const material.TextTheme(
         headlineSmall: TextStyle(
-          //1 fontSize: 36,
           fontWeight: FontWeight.bold,
           color: CupertinoColors.white,
         ),
@@ -545,7 +660,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           child: Text(
             '$title: $value%',
             style: TextStyle(
-              //1 fontWeight: FontWeight.w600,
               color: CupertinoTheme.of(context).textTheme.textStyle.color,
             ),
           ),
@@ -612,8 +726,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                                   .withValues(alpha: _sweepAnimation.value),
                               _isPaused
                                   ? CupertinoColors.systemRed
-                                  : Colors
-                                      .grey, //CupertinoTheme.of(context).primaryColor,
+                                  : Colors.grey,
                             ],
                             stops: [
                               0.0,
@@ -638,6 +751,26 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                     if (_isPaused) _stopAudio();
                     if (isResumed) resetBringToFrontFlags();
                   });
+                  /*
+                  showCupertinoModalPopup(
+                    context: context,
+                    builder: (context) => Container(
+                      height: 300,
+                      color: CupertinoTheme.of(context)
+                          .scaffoldBackgroundColor, //CupertinoColors.systemBackground,
+                      child: Center(
+                        child: CupertinoTheme(
+                          data: CupertinoTheme.of(context), // Inherit the theme
+                          child: const Text(
+                            'New bad Cupertino Sheet',
+                            style: TextStyle(
+                              fontSize: 20, // Optional: Customize further
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );*/
                 },
               );
             },
