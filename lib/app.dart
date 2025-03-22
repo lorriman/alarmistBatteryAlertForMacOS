@@ -268,32 +268,66 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         if (_bringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
-          showCupertinoModalPopup(
-            context: context,
-            builder: (context) => BatteryAlertBottomSheet(
-              onPause: () {
-                setState(() {
-                  _isPaused = true;
-                  _stopAudio();
-                });
-                Navigator.pop(context);
-              },
-              onSnooze: () {
-                setState(() {
-                  _isSnoozed = true;
-                  _stopAudio();
-                  _snoozeTimer?.cancel();
-                  _snoozeDurationSeconds = 600; // 10 minutes
-                  _snoozeTimer =
-                      Timer(Duration(seconds: _snoozeDurationSeconds), () {
-                    setState(() => _isSnoozed = false);
+          if (false)
+            showCupertinoModalPopup(
+              context: context,
+              builder: (context) => BatteryAlertBottomSheet(
+                onPause: () {
+                  setState(() {
+                    _isPaused = true;
+                    _stopAudio();
                   });
-                  _startSnoozeCountdown();
-                });
-                Navigator.pop(context);
-              },
-            ),
-          );
+                  Navigator.pop(context);
+                },
+                onSnooze: () {
+                  setState(() {
+                    _isSnoozed = true;
+                    _stopAudio();
+                    _snoozeTimer?.cancel();
+                    _snoozeDurationSeconds = 600; // 10 minutes
+                    _snoozeTimer =
+                        Timer(Duration(seconds: _snoozeDurationSeconds), () {
+                      setState(() => _isSnoozed = false);
+                    });
+                    _startSnoozeCountdown();
+                  });
+                  Navigator.pop(context);
+                },
+              ),
+            );
+
+          if (true)
+            showCupertinoSheet(
+              context: context,
+              pageBuilder: (context) => Container(
+                height: 300,
+                color: CupertinoTheme.of(context).scaffoldBackgroundColor,
+                child: BatteryAlertBottomSheet(
+                  onPause: () {
+                    setState(() {
+                      _isPaused = true;
+
+                      _stopAudio();
+                    });
+                    Navigator.pop(context);
+                  },
+                  onSnooze: () {
+                    setState(() {
+                      _isSnoozed = true;
+                      _stopAudio();
+                      _snoozeTimer?.cancel();
+                      _snoozeDurationSeconds = 600; // 10 minutes
+                      _snoozeTimer =
+                          Timer(Duration(seconds: _snoozeDurationSeconds), () {
+                        setState(() => _isSnoozed = false);
+                      });
+                      _startSnoozeCountdown();
+                    });
+                    Navigator.pop(context);
+                  },
+                ),
+              ),
+            );
         }
       } else if (_highPingEnabled &&
           _batteryLevel >= _highChargeLevel - 5 &&
@@ -314,32 +348,64 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         if (_bringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
-          showCupertinoModalPopup(
-            context: context,
-            builder: (context) => BatteryAlertBottomSheet(
-              onPause: () {
-                setState(() {
-                  _isPaused = true;
-                  _stopAudio();
-                });
-                Navigator.pop(context);
-              },
-              onSnooze: () {
-                setState(() {
-                  _isSnoozed = true;
-                  _stopAudio();
-                  _snoozeTimer?.cancel();
-                  _snoozeDurationSeconds = 600; // 10 minutes
-                  _snoozeTimer =
-                      Timer(Duration(seconds: _snoozeDurationSeconds), () {
-                    setState(() => _isSnoozed = false);
+          if (false)
+            showCupertinoModalPopup(
+              context: context,
+              builder: (context) => BatteryAlertBottomSheet(
+                onPause: () {
+                  setState(() {
+                    _isPaused = true;
+                    _stopAudio();
                   });
-                  _startSnoozeCountdown();
-                });
-                Navigator.pop(context);
-              },
-            ),
-          );
+                  Navigator.pop(context);
+                },
+                onSnooze: () {
+                  setState(() {
+                    _isSnoozed = true;
+                    _stopAudio();
+                    _snoozeTimer?.cancel();
+                    _snoozeDurationSeconds = 600; // 10 minutes
+                    _snoozeTimer =
+                        Timer(Duration(seconds: _snoozeDurationSeconds), () {
+                      setState(() => _isSnoozed = false);
+                    });
+                    _startSnoozeCountdown();
+                  });
+                  Navigator.pop(context);
+                },
+              ),
+            );
+          if (true)
+            showCupertinoSheet(
+              context: context,
+              pageBuilder: (context) => Container(
+                height: 300,
+                color: CupertinoTheme.of(context).scaffoldBackgroundColor,
+                child: BatteryAlertBottomSheet(
+                  onPause: () {
+                    setState(() {
+                      _isPaused = true;
+                      _stopAudio();
+                    });
+                    Navigator.pop(context);
+                  },
+                  onSnooze: () {
+                    setState(() {
+                      _isSnoozed = true;
+                      _stopAudio();
+                      _snoozeTimer?.cancel();
+                      _snoozeDurationSeconds = 600; // 10 minutes
+                      _snoozeTimer =
+                          Timer(Duration(seconds: _snoozeDurationSeconds), () {
+                        setState(() => _isSnoozed = false);
+                      });
+                      _startSnoozeCountdown();
+                    });
+                    Navigator.pop(context);
+                  },
+                ),
+              ),
+            );
         }
       } else if (_lowPingEnabled &&
           _batteryLevel <= _lowChargeLevel + 5 &&
@@ -388,6 +454,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   Future<void> _bringToFront() async {
     if (UniversalPlatform.isMacOS) await showMacOSPopover();
+    //don't resetBringToFrontFlags here, ping flags are affected
   }
 
   Future<void> _playHighPing() async {
@@ -591,32 +658,35 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           },
         ),
         if (_isSnoozed) ...[
-          const SizedBox(height: 35), // Equal spacing above
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Snoozed ',
-                style: TextStyle(
-                  color: CupertinoColors.systemRed,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20, // Larger text size
-                ),
-              ),
-              SizedBox(
-                width: 60,
-                child: Text(
-                  '${(_remainingSnoozeSeconds ~/ 60).toString().padLeft(2, '0')}:${(_remainingSnoozeSeconds % 60).toString().padLeft(2, '0')}',
+          const SizedBox(height: 30), // Equal spacing above
+          Container(
+            height: 50,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Snoozed ',
                   style: TextStyle(
                     color: CupertinoColors.systemRed,
                     fontWeight: FontWeight.bold,
                     fontSize: 20, // Larger text size
                   ),
                 ),
-              ),
-            ],
+                SizedBox(
+                  width: 70, //otherwise it overflows
+                  child: Text(
+                    '${(_remainingSnoozeSeconds ~/ 60).toString().padLeft(2, '0')}:${(_remainingSnoozeSeconds % 60).toString().padLeft(2, '0')}',
+                    style: TextStyle(
+                      color: CupertinoColors.systemRed,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20, // Larger text size
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 30), // Equal spacing below
+          //const SizedBox(height: 60), // Equal spacing below
         ],
       ],
     );
