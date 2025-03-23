@@ -205,7 +205,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       _lowPingEnabled = prefs.getBool('low_ping') ?? false;
       _highChargePath = prefs.getString('high_charge_path');
       _lowChargePath = prefs.getString('low_charge_path');
-      _pingsEnabled = prefs.getBool('pings') ?? false;
+      _pingsEnabled = prefs.getBool('warning_pings') ?? false;
       _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
       _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? false;
     });
@@ -217,7 +217,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     await prefs.setInt('low_charge', _lowChargeLevel);
     await prefs.setBool('high_ping', _highPingEnabled);
     await prefs.setBool('low_ping', _lowPingEnabled);
-    await prefs.setBool('pings', _pingsEnabled);
+    await prefs.setBool('warning_pings', _pingsEnabled);
   }
 
   void _startBatteryMonitoring() {
@@ -535,6 +535,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                       _playHighChargeAudio(loop: false, test: true),
                   playDefaultLow: () =>
                       _playLowChargeAudio(loop: false, test: true),
+                  onSavedNewSettings: () => _loadSettings(),
                 ),
               ),
             )

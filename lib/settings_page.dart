@@ -16,6 +16,7 @@ class SettingsPage extends StatefulWidget {
   final Function(String) onLowChargePathChanged;
   final PlayAudio playDefaultHigh;
   final PlayAudio playDefaultLow;
+  final Function() onSavedNewSettings;
 
   const SettingsPage({
     super.key,
@@ -23,6 +24,7 @@ class SettingsPage extends StatefulWidget {
     required this.onLowChargePathChanged,
     required this.playDefaultHigh,
     required this.playDefaultLow,
+    required this.onSavedNewSettings,
   });
 
   @override
@@ -32,7 +34,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   static const platform = MethodChannel('com.example.app/statusbar');
 
-  static const _boxGap = 2.0;
+  static const _boxGap = 8.0;
   static const _padding = 12.0;
 
   String? _highChargePath;
@@ -44,11 +46,12 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _bringToFrontOnAlert = true;
   bool _bringToFrontOnWarning = true;
   bool _showInDock = true;
+  bool _warningPings = false;
 
   @override
   void initState() {
     super.initState();
-    _loadSavedPaths();
+    _loadSettings();
     _setupAudioPlayerListeners();
     platform.setMethodCallHandler((call) async {
       switch (call.method) {
@@ -84,7 +87,7 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
-  Future<void> _loadSavedPaths() async {
+  Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       _highChargePath = prefs.getString('high_charge_path');
@@ -92,14 +95,17 @@ class _SettingsPageState extends State<SettingsPage> {
       _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
       _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? true;
       _showInDock = prefs.getBool('show_in_dock') ?? true;
+      _warningPings = prefs.getBool('warning_pings') ?? false;
     });
   }
 
-  Future<void> _saveBringToFrontSettings() async {
+  Future<void> _saveSettings() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('bring_to_front_alert', _bringToFrontOnAlert);
     await prefs.setBool('bring_to_front_warning', _bringToFrontOnWarning);
     await prefs.setBool('show_in_dock', _showInDock);
+    await prefs.setBool('warning_pings', _warningPings);
+    widget.onSavedNewSettings();
   }
 
   Future<void> _selectAudioFile(
@@ -231,7 +237,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(height: _boxGap),
-
+/*
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(
@@ -254,8 +260,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: _boxGap),
+                ),*/
+
                 Container(
                   decoration: BoxDecoration(
                     color: CupertinoTheme.of(context).barBackgroundColor,
@@ -265,17 +271,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Bring to Front',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: _boxGap),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'On Alert',
-                            style: Theme.of(context).textTheme.bodyMedium,
+                            'Bring to front',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                           CupertinoSwitch(
                             value: _bringToFrontOnAlert,
@@ -283,7 +284,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               setState(() {
                                 _bringToFrontOnAlert = value;
                                 if (!_bringToFrontOnAlert) _showInDock = true;
-                                _saveBringToFrontSettings();
+                                _saveSettings();
                               });
                             },
                             activeTrackColor:
@@ -291,7 +292,61 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: _boxGap),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Warning pings',
+                            style: Theme.of(context).textTheme.titleMedium,
+                            /* style: TextStyle(
+                              color: CupertinoTheme.of(context)
+                                  .textTheme
+                                  .textStyle
+                                  .color,
+                            ),*/
+                          ),
+                          CupertinoSwitch(
+                            value: _warningPings,
+                            onChanged: (val) {
+                              setState(() {
+                                _warningPings = val;
+                              });
+                              _saveSettings();
+                            }, //onChangedSwitch,
+                            activeTrackColor:
+                                CupertinoTheme.of(context).primaryColor,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: _boxGap),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Remove from Dock',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          CupertinoSwitch(
+                            value: _showInDock,
+                            onChanged: (value) {
+                              setState(() {
+                                _showInDock = value;
+                                if (!_showInDock) {
+                                  _bringToFrontOnAlert = true;
+                                  hideMacOSDockIcon();
+                                } else {
+                                  showMacOSDockIcon();
+                                }
+                                _saveSettings();
+                              });
+                            },
+                            activeTrackColor:
+                                CupertinoTheme.of(context).primaryColor,
+                          ),
+                        ],
+                      ),
+                      /* const SizedBox(height: 4),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -311,12 +366,12 @@ class _SettingsPageState extends State<SettingsPage> {
                                 CupertinoTheme.of(context).primaryColor,
                           ),
                         ],
-                      ),
+                      ),*/
                     ],
                   ),
                 ), //enclo
                 const SizedBox(height: _boxGap),
-                Container(
+                /* Container(
                   decoration: BoxDecoration(
                     color: CupertinoTheme.of(context).barBackgroundColor,
                     borderRadius: BorderRadius.circular(12),
@@ -334,8 +389,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Show in Dock',
-                            style: Theme.of(context).textTheme.bodyMedium,
+                            'Remove from Dock',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                           CupertinoSwitch(
                             value: _showInDock,
@@ -348,7 +403,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 } else {
                                   showMacOSDockIcon();
                                 }
-                                _saveBringToFrontSettings();
+                                _saveSettings();
                               });
                             },
                             activeTrackColor:
@@ -358,7 +413,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                ), // sing container
+                ),*/ // sing container
               ],
             ), //containing column
           ),
