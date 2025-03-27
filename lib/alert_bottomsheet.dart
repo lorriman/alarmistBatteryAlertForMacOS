@@ -17,126 +17,213 @@ class BatteryAlertBottomSheet extends StatefulWidget {
 }
 
 class _BatteryAlertBottomSheetState extends State<BatteryAlertBottomSheet>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
   late AnimationController _colorController;
-  late Animation<Color?> _colorAnimation;
+  late Animation<Color?> _backgroundAnimation;
+  late Animation<Color?> _iconAnimation;
 
   @override
   void initState() {
     super.initState();
+    // Scale animation for entry
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    )..forward();
+    _scaleAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+
+    // Color animation for battery icon
     _colorController = AnimationController(
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 200),
       vsync: this,
     )..repeat(reverse: true);
-    _colorAnimation = ColorTween(
-      begin: Colors.red,
+    _backgroundAnimation = ColorTween(
+      begin: const Color(0xFFFF6B6B),
       end: Colors.white,
-    ).animate(_colorController);
+    ).animate(CurvedAnimation(
+      parent: _colorController,
+      curve: Curves.easeInOut,
+    ));
+    _iconAnimation = ColorTween(
+      begin: Colors.white,
+      end: const Color(0xFFFF6B6B),
+    ).animate(CurvedAnimation(
+      parent: _colorController,
+      curve: Curves.easeInOut,
+    ));
   }
 
   @override
   void dispose() {
+    _controller.dispose();
     _colorController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: 100,
-          height: 5,
-          margin: EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.grey[400],
-            borderRadius: BorderRadius.circular(2.5),
-          ),
-        ),
-        Container(
-          //constraints: BoxConstraints(minHeight: double.minPositive),
-          height: MediaQuery.of(context).size.height * 0.9,
-          decoration: BoxDecoration(
-            color: CupertinoTheme.of(context).scaffoldBackgroundColor,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              // Drag bar
+    // Detect system theme (light or dark)
+    final Brightness platformBrightness =
+        MediaQuery.of(context).platformBrightness;
+    final bool isDarkMode = platformBrightness == Brightness.dark;
 
-              // Picture placeholder
-              Container(
-                width: double.infinity,
-                height: 100,
-                margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Center(
-                  child: Text(
-                    'Picture Placeholder',
-                    style: TextStyle(color: Colors.grey[600]),
-                  ),
-                ),
-              ),
+    // Define colors based on theme
+    final Color backgroundStartColor = isDarkMode
+        ? CupertinoColors.darkBackgroundGray
+        : const Color(0xFFF8F9FA);
+    final Color backgroundEndColor =
+        isDarkMode ? CupertinoColors.black : const Color(0xFFE9ECEF);
+    final Color textColor = isDarkMode ? CupertinoColors.white : Colors.black87;
+    final Color subTextColor =
+        isDarkMode ? CupertinoColors.systemGrey : Colors.grey[600]!;
+    final Color snoozeButtonColor =
+        isDarkMode ? CupertinoColors.activeBlue : const Color(0xFF4dabf7);
+    final Color pauseButtonTextColor =
+        isDarkMode ? CupertinoColors.systemGrey2 : Colors.grey[800]!;
+    final Color pauseButtonBorderColor =
+        isDarkMode ? CupertinoColors.systemGrey4 : Colors.grey[400]!;
+    final Color dragHandleColor =
+        isDarkMode ? CupertinoColors.systemGrey4 : Colors.grey[400]!;
 
-              // Snooze button
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: AnimatedBuilder(
-                  animation: _colorAnimation,
-                  builder: (context, child) {
-                    return ElevatedButton(
-                      onPressed: widget.onSnooze,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _colorAnimation.value,
-                        minimumSize: Size(double.infinity, 50),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: Text(
-                        'Snooze',
-                        style: TextStyle(
-                          color: Colors.black87,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              // Spacer to push Pause button to bottom
-              //Spacer(),
-
-              // Pause Alerts button
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                child: TextButton(
-                  onPressed: widget.onPause,
-                  style: TextButton.styleFrom(
-                    minimumSize: Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: Text(
-                    'Pause Alerts',
-                    style: TextStyle(
-                      color: CupertinoTheme.of(context).primaryColor,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
+    return ScaleTransition(
+      scale: _scaleAnimation,
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.45,
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              backgroundStartColor,
+              backgroundEndColor,
             ],
           ),
         ),
-      ],
+        child: Column(
+          children: [
+            // Drag handle
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(top: 12, bottom: 16),
+              decoration: BoxDecoration(
+                color: dragHandleColor,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+
+            // Animated Icon and Title
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                children: [
+                  AnimatedBuilder(
+                    animation: _colorController,
+                    builder: (context, child) {
+                      return Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: _backgroundAnimation.value,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.grey.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.battery_alert,
+                          size: 40,
+                          color: _iconAnimation.value,
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Battery Alert',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Low battery detected!',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: subTextColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Snooze Button
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: ElevatedButton(
+                onPressed: widget.onSnooze,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  backgroundColor: snoozeButtonColor,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 56),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 2,
+                  shadowColor: Colors.black26,
+                ),
+                child: const Text(
+                  'Snooze for 10 min',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Pause Button
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: TextButton(
+                onPressed: widget.onPause,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  minimumSize: const Size(double.infinity, 56),
+                  shape: RoundedRectangleBorder(
+                    side: BorderSide(color: pauseButtonBorderColor),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  'Pause Alerts',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: pauseButtonTextColor,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
