@@ -359,10 +359,11 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           _batteryLevel < _settingHighChargeLevel &&
           delta > 0) {
         _playHighPing();
-        if (_settingBringToFrontOnWarning && !_hasShownHighPing) {
+        /* remove ping bring to front
+         if (_settingBringToFrontOnWarning && !_hasShownHighPing) {
           _bringToFront();
           _hasShownHighPing = true;
-        }
+        }*/
       } else {
         _stopAudio();
       }
@@ -437,10 +438,11 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           _batteryLevel > _settingLowChargeLevel &&
           delta < 0) {
         _playLowPing();
+        /* remove ping bring to front
         if (_settingBringToFrontOnWarning && !_hasShownLowPing) {
           _bringToFront();
           _hasShownLowPing = true;
-        }
+        } */
       } else {
         _stopAudio();
       }
