@@ -41,6 +41,7 @@ Future<void> showMacOSDockIcon() async {
   }
 }
 
+//use after an animation
 Future<void> resetMacOSDockIcon() async {
   try {
     await platform.invokeMethod('resetDockIcon');
@@ -85,34 +86,41 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   final AudioPlayer _alertPlayer = AudioPlayer();
   final AudioPlayer _pingPlayer = AudioPlayer();
 
+  //this is for button effects not the icons
+  late AnimationController _sweepController;
+  late Animation<double> _sweepAnimation;
+
+  //separately - does not use animation widgets above rather timers and methodchannels
+  bool _animateIcons = false;
+
   // State variables
   int _batteryLevel = 0;
   bool _isCharging = false;
   bool _isConnected = false;
-  int _highChargeLevel = 80;
-  int _lowChargeLevel = 25;
-  bool _highPingEnabled = true;
-  bool _lowPingEnabled = true;
-  bool _pingsEnabled = false;
   bool _isPaused = false;
   bool _isSnoozed = false;
-  String? _highChargePath;
-  String? _lowChargePath;
-  int? _prevBatteryLevel;
   bool _isAlerting = false;
 
+  //settings
+  int _settingHighChargeLevel = 80;
+  int _settingLowChargeLevel = 25;
+  String? _settingHighChargePath;
+  String? _settingLowChargePath;
+  bool _settingRemoveFromDock = false;
+  bool _settingPingsEnabled = false;
+  bool _settingHighPingEnabled = true;
+  bool _settingLowPingEnabled = true;
+  bool _settingBringToFrontOnAlert = true;
+  bool _settingBringToFrontOnWarning = true;
+
+  int? _prevBatteryLevel;
   final Battery _battery = Battery();
   StreamSubscription<BatteryState>? _batteryStateSubscription;
   BatteryState? _prevBatteryState;
 
-  bool _bringToFrontOnAlert = true;
-  bool _bringToFrontOnWarning = true;
   bool _hasShownAlert = false;
   bool _hasShownHighPing = false;
   bool _hasShownLowPing = false;
-
-  late AnimationController _sweepController;
-  late Animation<double> _sweepAnimation;
 
   late Timer _timerForStatusBarIconAnimation;
   late Timer _timerForDockIconAnimation;
@@ -121,9 +129,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   int _snoozeDurationSeconds = 600; // Default 10 minutes in seconds
   int _remainingSnoozeSeconds = 0;
 
+  //in case of double instantiation, a flutter hazard
   static int _instanceCount = 0;
-
-  bool _animateIcons = false;
 
   @override
   void initState() {
@@ -132,11 +139,13 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     _instanceCount++;
     assert(_instanceCount == 1);
 
-    _loadSettings();
-    _initPausebuttonAnimators();
-    _initTimerForStatusBarIconAnimation();
-    _initTimerForDockIconAnimation();
-    _startBatteryMonitoring();
+    _loadSettings().then((_) {
+      _doSettings();
+      _initPausebuttonAnimators();
+      _initTimerForStatusBarIconAnimation();
+      _initTimerForDockIconAnimation();
+      _startBatteryMonitoring();
+    });
   }
 
   void _initPausebuttonAnimators() {
@@ -198,26 +207,39 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _highChargeLevel = prefs.getInt('high_charge') ?? 80;
-      _lowChargeLevel = prefs.getInt('low_charge') ?? 20;
-      _highPingEnabled = prefs.getBool('high_ping') ?? false;
-      _lowPingEnabled = prefs.getBool('low_ping') ?? false;
-      _highChargePath = prefs.getString('high_charge_path');
-      _lowChargePath = prefs.getString('low_charge_path');
-      _pingsEnabled = prefs.getBool('warning_pings') ?? false;
-      _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
-      _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? false;
-    });
+
+    _settingHighChargeLevel = await prefs.getInt('high_charge') ?? 80;
+    _settingLowChargeLevel = await prefs.getInt('low_charge') ?? 20;
+    _settingHighPingEnabled = await prefs.getBool('high_ping') ?? false;
+    _settingLowPingEnabled = await prefs.getBool('low_ping') ?? false;
+    _settingHighChargePath = await prefs.getString('high_charge_path');
+    _settingLowChargePath = await prefs.getString('low_charge_path');
+    _settingPingsEnabled = await prefs.getBool('warning_pings') ?? false;
+    _settingRemoveFromDock = await prefs.getBool('remove_from_dock') ?? false;
+    p('MAIN _loadSettings', '_settingRemoveFromDock', _settingRemoveFromDock);
+    _settingBringToFrontOnAlert =
+        await prefs.getBool('bring_to_front_alert') ?? true;
+    _settingBringToFrontOnWarning =
+        await prefs.getBool('bring_to_front_warning') ?? false;
+  }
+
+  _doSettings() async {
+    p('MAIN _doSettings', '_settingRemoveFromDock', _settingRemoveFromDock);
+    if (_settingRemoveFromDock)
+      hideMacOSDockIcon();
+    else
+      showMacOSDockIcon();
   }
 
   Future<void> _saveSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('high_charge', _highChargeLevel);
-    await prefs.setInt('low_charge', _lowChargeLevel);
-    await prefs.setBool('high_ping', _highPingEnabled);
-    await prefs.setBool('low_ping', _lowPingEnabled);
-    await prefs.setBool('warning_pings', _pingsEnabled);
+    await prefs.setInt('high_charge', _settingHighChargeLevel);
+    await prefs.setInt('low_charge', _settingLowChargeLevel);
+    await prefs.setBool('high_ping', _settingHighPingEnabled);
+    await prefs.setBool('low_ping', _settingLowPingEnabled);
+    await prefs.setBool('warning_pings', _settingPingsEnabled);
+    await prefs.setBool('remove_from_Dock', _settingRemoveFromDock);
+    p('MAIN _saveSettings', '_settingRemoveFromDock', _settingRemoveFromDock);
   }
 
   void _startBatteryMonitoring() {
@@ -265,10 +287,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     _prevBatteryLevel = _batteryLevel;
 
     if (_isConnected) {
-      if (_batteryLevel >= _highChargeLevel) {
+      if (_batteryLevel >= _settingHighChargeLevel) {
         _playHighChargeAudio();
         _animateIcons = true;
-        if (_bringToFrontOnAlert && !_hasShownAlert) {
+        if (_settingBringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
           if (false)
@@ -332,12 +354,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               ),
             );
         }
-      } else if (_highPingEnabled &&
-          _batteryLevel >= _highChargeLevel - 5 &&
-          _batteryLevel < _highChargeLevel &&
+      } else if (_settingHighPingEnabled &&
+          _batteryLevel >= _settingHighChargeLevel - 5 &&
+          _batteryLevel < _settingHighChargeLevel &&
           delta > 0) {
         _playHighPing();
-        if (_bringToFrontOnWarning && !_hasShownHighPing) {
+        if (_settingBringToFrontOnWarning && !_hasShownHighPing) {
           _bringToFront();
           _hasShownHighPing = true;
         }
@@ -345,10 +367,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         _stopAudio();
       }
     } else {
-      if (_batteryLevel <= _lowChargeLevel) {
+      if (_batteryLevel <= _settingLowChargeLevel) {
         _playLowChargeAudio();
         _animateIcons = true;
-        if (_bringToFrontOnAlert && !_hasShownAlert) {
+        if (_settingBringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
           if (false)
@@ -410,12 +432,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               ),
             );
         }
-      } else if (_lowPingEnabled &&
-          _batteryLevel <= _lowChargeLevel + 5 &&
-          _batteryLevel > _lowChargeLevel &&
+      } else if (_settingLowPingEnabled &&
+          _batteryLevel <= _settingLowChargeLevel + 5 &&
+          _batteryLevel > _settingLowChargeLevel &&
           delta < 0) {
         _playLowPing();
-        if (_bringToFrontOnWarning && !_hasShownLowPing) {
+        if (_settingBringToFrontOnWarning && !_hasShownLowPing) {
           _bringToFront();
           _hasShownLowPing = true;
         }
@@ -428,8 +450,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   Future<void> _playHighChargeAudio(
       {bool loop = true, bool test = false}) async {
     await _pingPlayer.stop();
-    await _alertPlayer.setSource((_highChargePath ?? '') != ''
-        ? DeviceFileSource(_highChargePath!)
+    await _alertPlayer.setSource((_settingHighChargePath ?? '') != ''
+        ? DeviceFileSource(_settingHighChargePath!)
         : AssetSource('audio/high_charge.m4a'));
     if (loop)
       await _alertPlayer.setReleaseMode(ReleaseMode.loop);
@@ -443,8 +465,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   Future<void> _playLowChargeAudio(
       {bool loop = true, bool test = false}) async {
     await _pingPlayer.stop();
-    await _alertPlayer.setSource((_lowChargePath ?? '') != ''
-        ? DeviceFileSource(_lowChargePath!)
+    await _alertPlayer.setSource((_settingLowChargePath ?? '') != ''
+        ? DeviceFileSource(_settingLowChargePath!)
         : AssetSource('audio/low_charge.m4a'));
     if (loop)
       await _alertPlayer.setReleaseMode(ReleaseMode.loop);
@@ -461,12 +483,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   }
 
   Future<void> _playHighPing() async {
-    await _pingPlayer.setSource(AssetSource('audio/ping.m4a'));
+    await _pingPlayer.setSource(AssetSource('audio/ping2.m4a'));
     await _pingPlayer.resume();
   }
 
   Future<void> _playLowPing() async {
-    await _pingPlayer.setSource(AssetSource('audio/low_ping.m4a'));
+    await _pingPlayer.setSource(AssetSource('audio/low_ping2.m4a'));
     await _pingPlayer.resume();
   }
 
@@ -523,25 +545,30 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               CupertinoIcons.settings,
               color: CupertinoTheme.of(context).primaryColor,
             ),
-            onPressed: () => Navigator.of(context)
-                .push(
+            onPressed: () => Navigator.of(context).push(
               CupertinoPageRoute(
                 builder: (_) => SettingsPage(
                   onHighChargePathChanged: (path) =>
-                      setState(() => _highChargePath = path),
+                      setState(() => _settingHighChargePath = path),
                   onLowChargePathChanged: (path) =>
-                      setState(() => _lowChargePath = path),
+                      setState(() => _settingLowChargePath = path),
                   playDefaultHigh: () =>
                       _playHighChargeAudio(loop: false, test: true),
                   playDefaultLow: () =>
                       _playLowChargeAudio(loop: false, test: true),
-                  onSavedNewSettings: () => _loadSettings(),
+                  onSavedNewSettings: () async {
+                    await _loadSettings();
+                    p('MAIN CupertinoPageRoute', '_settingRemoveFromDock',
+                        _settingRemoveFromDock);
+                    await _doSettings();
+                  },
                 ),
               ),
-            )
-                .then((value) {
+            ),
+/*                .then((value) {
               _loadSettings();
-            }),
+              _doSettings();
+            }),*/
           ),
         ),
         child: SafeArea(
@@ -623,42 +650,42 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         _buildThresholdControl(
           pingText: 'pings from 5% before',
           title: 'High Charge Threshold',
-          value: _highChargeLevel,
-          pingEnabled: _highPingEnabled,
-          onChangedValue: (value) {
-            if (value.round() > _lowChargeLevel) {
+          value: _settingHighChargeLevel,
+          pingEnabled: _settingHighPingEnabled,
+          onChangedValue: (value) async {
+            if (value.round() > _settingLowChargeLevel) {
               setState(() {
-                _highChargeLevel = value.round();
-                _saveSettings();
+                _settingHighChargeLevel = value.round();
               });
+              await _saveSettings();
             }
           },
-          onChangedSwitch: (value) {
+          onChangedSwitch: (value) async {
             setState(() {
-              _highPingEnabled = value;
-              _saveSettings();
+              _settingHighPingEnabled = value;
             });
+            await _saveSettings();
           },
         ),
         const SizedBox(height: 30),
         _buildThresholdControl(
           pingText: 'low pings from 5% before',
           title: 'Low Charge Threshold',
-          value: _lowChargeLevel,
-          pingEnabled: _lowPingEnabled,
-          onChangedValue: (value) {
-            if (value.round() < _highChargeLevel) {
+          value: _settingLowChargeLevel,
+          pingEnabled: _settingLowPingEnabled,
+          onChangedValue: (value) async {
+            if (value.round() < _settingHighChargeLevel) {
               setState(() {
-                _lowChargeLevel = value.round();
-                _saveSettings();
+                _settingLowChargeLevel = value.round();
               });
+              await _saveSettings();
             }
           },
-          onChangedSwitch: (value) {
+          onChangedSwitch: (value) async {
             setState(() {
-              _lowPingEnabled = value;
-              _saveSettings();
+              _settingLowPingEnabled = value;
             });
+            await _saveSettings();
           },
         ),
         if (_isSnoozed) ...[

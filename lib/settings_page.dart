@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:path/path.dart' as path;
 
 import 'app.dart';
+
+p(String label, String variable, dynamic value) {
+  if (!kReleaseMode) print('$label - $variable: value:$value');
+}
 
 typedef Future<void> PlayAudio();
 
@@ -45,7 +50,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _isLowChargePlaying = false;
   bool _bringToFrontOnAlert = true;
   bool _bringToFrontOnWarning = true;
-  bool _showInDock = true;
+  bool _removeFromDock = true;
   bool _warningPings = false;
 
   @override
@@ -94,7 +99,8 @@ class _SettingsPageState extends State<SettingsPage> {
       _lowChargePath = prefs.getString('low_charge_path');
       _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
       _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? true;
-      _showInDock = prefs.getBool('show_in_dock') ?? true;
+      _removeFromDock = prefs.getBool('remove_from_dock') ?? false;
+      p('Settings _loadSettings', '_removeFromDock', _removeFromDock);
       _warningPings = prefs.getBool('warning_pings') ?? false;
     });
   }
@@ -103,7 +109,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('bring_to_front_alert', _bringToFrontOnAlert);
     await prefs.setBool('bring_to_front_warning', _bringToFrontOnWarning);
-    await prefs.setBool('show_in_dock', _showInDock);
+    await prefs.setBool('remove_from_dock', _removeFromDock);
+    p('Settings _saveSettings', '_removeFromDock', _removeFromDock);
     await prefs.setBool('warning_pings', _warningPings);
     widget.onSavedNewSettings();
   }
@@ -280,12 +287,18 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                           CupertinoSwitch(
                             value: _bringToFrontOnAlert,
-                            onChanged: (value) {
+                            onChanged: (value) async {
                               setState(() {
                                 _bringToFrontOnAlert = value;
-                                if (!_bringToFrontOnAlert) _showInDock = true;
-                                _saveSettings();
+                                if (!_bringToFrontOnAlert) {
+                                  p('CupSwitch _brinttoFrontOnAlert',
+                                      '_removeFromDock', _removeFromDock);
+                                  _removeFromDock = false;
+                                }
                               });
+                              await _saveSettings();
+                              p('CupSwitch _brinttoFrontOnAlert',
+                                  '_removeFromDock', _removeFromDock);
                             },
                             activeTrackColor:
                                 CupertinoTheme.of(context).primaryColor,
@@ -308,11 +321,11 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                           CupertinoSwitch(
                             value: _warningPings,
-                            onChanged: (val) {
+                            onChanged: (val) async {
                               setState(() {
                                 _warningPings = val;
                               });
-                              _saveSettings();
+                              await _saveSettings();
                             }, //onChangedSwitch,
                             activeTrackColor:
                                 CupertinoTheme.of(context).primaryColor,
@@ -328,18 +341,25 @@ class _SettingsPageState extends State<SettingsPage> {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           CupertinoSwitch(
-                            value: _showInDock,
-                            onChanged: (value) {
+                            value: _removeFromDock,
+                            onChanged: (value) async {
+                              var p = print;
+                              final str = 'CupertinoSwitch - setting';
+                              p('$str _removeFromDock: value:$value');
                               setState(() {
-                                _showInDock = value;
-                                if (!_showInDock) {
+                                _removeFromDock = value;
+                                if (_removeFromDock) {
                                   _bringToFrontOnAlert = true;
-                                  hideMacOSDockIcon();
+                                  p('$str _removeFromDock: _bringToFrontOnAlert:$_bringToFrontOnAlert');
+                                  //hideMacOSDockIcon();
                                 } else {
-                                  showMacOSDockIcon();
+                                  //showMacOSDockIcon();
                                 }
-                                _saveSettings();
+                                p('$str _removeFromDock: _removeFromDock:$_removeFromDock');
+
+                                p('$str _removeFromDock: _removeFromDock:$_removeFromDock');
                               });
+                              await _saveSettings();
                             },
                             activeTrackColor:
                                 CupertinoTheme.of(context).primaryColor,
