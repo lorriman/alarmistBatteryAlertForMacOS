@@ -79,8 +79,8 @@ flutter:
   assets:
     - assets/audio/high_charge.m4a
     - assets/audio/low_charge.m4a
-    - assets/audio/ping.m4a
-    - assets/audio/low_ping.m4a
+    - assets/audio/ping2.m4a
+    - assets/audio/low_ping2.m4a
     - assets/icons/app_icon.ico
 
   # To add assets to your application, add an assets section, like this:
