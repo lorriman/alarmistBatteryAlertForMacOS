@@ -13,4 +13,6 @@ bed-time mode?
 
 volume control
 
-version number/licensing
+~~version number/licensing~~
+
+updates/email?

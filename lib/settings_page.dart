@@ -54,6 +54,8 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _removeFromDock = true;
   bool _warningPings = false;
 
+  PackageInfo? versionInfo = null;
+
   @override
   void initState() {
     super.initState();
@@ -69,6 +71,9 @@ class _SettingsPageState extends State<SettingsPage> {
         default:
           print('Unknown method: ${call.method}');
       }
+    });
+    PackageInfo.fromPlatform().then((result) {
+      versionInfo = result;
     });
   }
 
@@ -199,7 +204,8 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (context) => CupertinoAlertDialog(
         title: Text('Alarmist Battery Alert'),
-        content: Text('v. ${info.version.toString()} +${info.buildNumber}'),
+        content: Text(
+            'v. ${info.version.toString()} +${info.buildNumber}\n© 2025 George Lorenz X: @GlorenzW\n99% made with Grok 3.0 beta'),
         actions: [
           CupertinoDialogAction(
             child: Text('OK'),
@@ -400,7 +406,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Column(
                   children: [
                     Text(
-                      'Version 1.0.0', // Replace with your app version
+                      'Version ${versionInfo?.version.toString() ?? ''} +${versionInfo?.buildNumber ?? ''}', // Replace with your app version
                       style: TextStyle(
                         fontSize: 12,
                         color: CupertinoTheme.of(context).brightness ==
