@@ -244,30 +244,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(height: _boxGap),
-/*
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Warning pings',
-                        style: TextStyle(
-                          color: CupertinoTheme.of(context)
-                              .textTheme
-                              .textStyle
-                              .color,
-                        ),
-                      ),
-                      CupertinoSwitch(
-                        value: true,
-                        onChanged: (val) {}, //onChangedSwitch,
-                        activeTrackColor:
-                            CupertinoTheme.of(context).primaryColor,
-                      ),
-                    ],
-                  ),
-                ),*/
 
                 Container(
                   decoration: BoxDecoration(
@@ -312,12 +288,6 @@ class _SettingsPageState extends State<SettingsPage> {
                           Text(
                             'Warning pings',
                             style: Theme.of(context).textTheme.titleMedium,
-                            /* style: TextStyle(
-                              color: CupertinoTheme.of(context)
-                                  .textTheme
-                                  .textStyle
-                                  .color,
-                            ),*/
                           ),
                           CupertinoSwitch(
                             value: _warningPings,
@@ -366,74 +336,11 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ],
                       ),
-                      /* const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'On first Warning',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          CupertinoSwitch(
-                            value: _bringToFrontOnWarning,
-                            onChanged: (value) {
-                              setState(() {
-                                _bringToFrontOnWarning = value;
-                                _saveBringToFrontSettings();
-                              });
-                            },
-                            activeTrackColor:
-                                CupertinoTheme.of(context).primaryColor,
-                          ),
-                        ],
-                      ),*/
                     ],
                   ),
                 ), //enclo
                 const SizedBox(height: _boxGap),
-                /* Container(
-                  decoration: BoxDecoration(
-                    color: CupertinoTheme.of(context).barBackgroundColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.all(_padding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      /*Text(
-                              'Dock',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),*/
-                      const SizedBox(height: _boxGap),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Remove from Dock',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          CupertinoSwitch(
-                            value: _showInDock,
-                            onChanged: (value) {
-                              setState(() {
-                                _showInDock = value;
-                                if (!_showInDock) {
-                                  _bringToFrontOnAlert = true;
-                                  hideMacOSDockIcon();
-                                } else {
-                                  showMacOSDockIcon();
-                                }
-                                _saveSettings();
-                              });
-                            },
-                            activeTrackColor:
-                                CupertinoTheme.of(context).primaryColor,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),*/ // sing container
+                // sing container
               ],
             ), //containing column
           ),
