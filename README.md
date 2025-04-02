@@ -10,3 +10,7 @@ Ideas:  Your laptop will overcharge in T minus 10 seconds.....your laptop has ov
 Localize
 
 bed-time mode?
+
+volume control
+
+version number/licensing
