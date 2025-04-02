@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:file_selector/file_selector.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -192,6 +193,51 @@ class _SettingsPageState extends State<SettingsPage> {
     return path.basename(filePath);
   }
 
+  void _showAboutDialog() async {
+    final info = await PackageInfo.fromPlatform();
+    showCupertinoDialog(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text('Alarmist Battery Alert'),
+        content: Text('v. ${info.version.toString()} +${info.buildNumber}'),
+        actions: [
+          CupertinoDialogAction(
+            child: Text('OK'),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLicensesDialog() async {
+    final info = await PackageInfo.fromPlatform();
+    Navigator.push(
+      context,
+      CupertinoPageRoute(
+        builder: (context) => LicensePage(
+          applicationName: 'Alarmist Battery Alert',
+          applicationVersion: '${info.version.toString()} +${info.buildNumber}',
+          applicationLegalese: '© 2025 George Lorenz',
+        ),
+      ),
+    );
+    return;
+    showCupertinoDialog(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text('Licenses'),
+        content: Text('Your license information here'),
+        actions: [
+          CupertinoDialogAction(
+            child: Text('OK'),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Theme(
@@ -212,137 +258,199 @@ class _SettingsPageState extends State<SettingsPage> {
             padding: const EdgeInsets.all(_padding),
             child: Column(
               children: [
-                _buildAudioSelector(
-                  title: "High Charge Sound",
-                  filePath: _highChargePath,
-                  isPlaying: _isHighChargePlaying,
-                  onSelect: () => _selectAudioFile(
-                    'high_charge_path',
-                    widget.onHighChargePathChanged,
-                  ),
-                  onPlayPause: () =>
-                      _playAudio(_highChargePath, _highChargePlayer, true),
-                  onReset: () => _resetAudioFile(
-                    'high_charge_path',
-                    widget.onHighChargePathChanged,
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildAudioSelector(
+                          title: "High Charge Sound",
+                          filePath: _highChargePath,
+                          isPlaying: _isHighChargePlaying,
+                          onSelect: () => _selectAudioFile(
+                            'high_charge_path',
+                            widget.onHighChargePathChanged,
+                          ),
+                          onPlayPause: () => _playAudio(
+                              _highChargePath, _highChargePlayer, true),
+                          onReset: () => _resetAudioFile(
+                            'high_charge_path',
+                            widget.onHighChargePathChanged,
+                          ),
+                        ),
+                        const SizedBox(height: _boxGap),
+                        _buildAudioSelector(
+                          title: "Low Charge Sound",
+                          filePath: _lowChargePath,
+                          isPlaying: _isLowChargePlaying,
+                          onSelect: () => _selectAudioFile(
+                            'low_charge_path',
+                            widget.onLowChargePathChanged,
+                          ),
+                          onPlayPause: () => _playAudio(
+                              _lowChargePath, _lowChargePlayer, false),
+                          onReset: () => _resetAudioFile(
+                            'low_charge_path',
+                            widget.onLowChargePathChanged,
+                          ),
+                        ),
+                        const SizedBox(height: _boxGap),
+                        Container(
+                          decoration: BoxDecoration(
+                            color:
+                                CupertinoTheme.of(context).barBackgroundColor,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.all(_padding),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Bring to front',
+                                    style:
+                                        Theme.of(context).textTheme.titleMedium,
+                                  ),
+                                  CupertinoSwitch(
+                                    value: _bringToFrontOnAlert,
+                                    onChanged: (value) async {
+                                      setState(() {
+                                        _bringToFrontOnAlert = value;
+                                        if (!_bringToFrontOnAlert) {
+                                          p(
+                                              'CupSwitch _brinttoFrontOnAlert',
+                                              '_removeFromDock',
+                                              _removeFromDock);
+                                          _removeFromDock = false;
+                                        }
+                                      });
+                                      await _saveSettings();
+                                      p('CupSwitch _brinttoFrontOnAlert',
+                                          '_removeFromDock', _removeFromDock);
+                                    },
+                                    activeTrackColor:
+                                        CupertinoTheme.of(context).primaryColor,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: _boxGap),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Warning pings',
+                                    style:
+                                        Theme.of(context).textTheme.titleMedium,
+                                  ),
+                                  CupertinoSwitch(
+                                    value: _warningPings,
+                                    onChanged: (val) async {
+                                      setState(() {
+                                        _warningPings = val;
+                                      });
+                                      await _saveSettings();
+                                    },
+                                    activeTrackColor:
+                                        CupertinoTheme.of(context).primaryColor,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: _boxGap),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Remove from Dock',
+                                    style:
+                                        Theme.of(context).textTheme.titleMedium,
+                                  ),
+                                  CupertinoSwitch(
+                                    value: _removeFromDock,
+                                    onChanged: (value) async {
+                                      var p = print;
+                                      final str = 'CupertinoSwitch - setting';
+                                      p('$str _removeFromDock: value:$value');
+                                      setState(() {
+                                        _removeFromDock = value;
+                                        if (_removeFromDock) {
+                                          _bringToFrontOnAlert = true;
+                                          p('$str _removeFromDock: _bringToFrontOnAlert:$_bringToFrontOnAlert');
+                                        }
+                                        p('$str _removeFromDock: _removeFromDock:$_removeFromDock');
+                                      });
+                                      await _saveSettings();
+                                    },
+                                    activeTrackColor:
+                                        CupertinoTheme.of(context).primaryColor,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: _boxGap),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: _boxGap),
-                _buildAudioSelector(
-                  title: "Low Charge Sound",
-                  filePath: _lowChargePath,
-                  isPlaying: _isLowChargePlaying,
-                  onSelect: () => _selectAudioFile(
-                    'low_charge_path',
-                    widget.onLowChargePathChanged,
-                  ),
-                  onPlayPause: () =>
-                      _playAudio(_lowChargePath, _lowChargePlayer, false),
-                  onReset: () => _resetAudioFile(
-                    'low_charge_path',
-                    widget.onLowChargePathChanged,
-                  ),
+                Column(
+                  children: [
+                    Text(
+                      'Version 1.0.0', // Replace with your app version
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: CupertinoTheme.of(context).brightness ==
+                                Brightness.dark
+                            ? CupertinoColors.systemGrey2
+                            : CupertinoColors.systemGrey,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        GestureDetector(
+                          onTap: _showAboutDialog,
+                          child: Text(
+                            'About',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: CupertinoTheme.of(context).primaryColor,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                              decorationColor:
+                                  CupertinoTheme.of(context).primaryColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        GestureDetector(
+                          onTap: _showLicensesDialog,
+                          child: Text(
+                            'Licenses',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: CupertinoTheme.of(context).primaryColor,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                              decorationColor:
+                                  CupertinoTheme.of(context).primaryColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 ),
-                const SizedBox(height: _boxGap),
-
-                Container(
-                  decoration: BoxDecoration(
-                    color: CupertinoTheme.of(context).barBackgroundColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.all(_padding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Bring to front',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          CupertinoSwitch(
-                            value: _bringToFrontOnAlert,
-                            onChanged: (value) async {
-                              setState(() {
-                                _bringToFrontOnAlert = value;
-                                if (!_bringToFrontOnAlert) {
-                                  p('CupSwitch _brinttoFrontOnAlert',
-                                      '_removeFromDock', _removeFromDock);
-                                  _removeFromDock = false;
-                                }
-                              });
-                              await _saveSettings();
-                              p('CupSwitch _brinttoFrontOnAlert',
-                                  '_removeFromDock', _removeFromDock);
-                            },
-                            activeTrackColor:
-                                CupertinoTheme.of(context).primaryColor,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: _boxGap),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Warning pings',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          CupertinoSwitch(
-                            value: _warningPings,
-                            onChanged: (val) async {
-                              setState(() {
-                                _warningPings = val;
-                              });
-                              await _saveSettings();
-                            }, //onChangedSwitch,
-                            activeTrackColor:
-                                CupertinoTheme.of(context).primaryColor,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: _boxGap),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Remove from Dock',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          CupertinoSwitch(
-                            value: _removeFromDock,
-                            onChanged: (value) async {
-                              var p = print;
-                              final str = 'CupertinoSwitch - setting';
-                              p('$str _removeFromDock: value:$value');
-                              setState(() {
-                                _removeFromDock = value;
-                                if (_removeFromDock) {
-                                  _bringToFrontOnAlert = true;
-                                  p('$str _removeFromDock: _bringToFrontOnAlert:$_bringToFrontOnAlert');
-                                  //hideMacOSDockIcon();
-                                } else {
-                                  //showMacOSDockIcon();
-                                }
-                                p('$str _removeFromDock: _removeFromDock:$_removeFromDock');
-
-                                p('$str _removeFromDock: _removeFromDock:$_removeFromDock');
-                              });
-                              await _saveSettings();
-                            },
-                            activeTrackColor:
-                                CupertinoTheme.of(context).primaryColor,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ), //enclo
-                const SizedBox(height: _boxGap),
-                // sing container
               ],
-            ), //containing column
+            ),
           ),
         ),
       ),

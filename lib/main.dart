@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:universal_platform/universal_platform.dart';
@@ -75,6 +76,18 @@ class MyApp extends StatelessWidget {
         brightness: MediaQuery.of(context).platformBrightness, // Light or dark
         primaryColor: CupertinoColors.systemPurple,
       ),
+      localizationsDelegates: [
+        // Default Cupertino localizations
+        DefaultCupertinoLocalizations.delegate,
+        // Material localizations for LicensePage
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations
+            .delegate, // Also needed for text directionality
+      ],
+      supportedLocales: [
+        Locale('en', ''), // English
+        // Add other supported locales if needed
+      ],
       home: const BatteryMonitorApp(),
     );
   }
