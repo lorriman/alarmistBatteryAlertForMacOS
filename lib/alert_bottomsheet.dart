@@ -158,7 +158,7 @@ class _BatteryAlertBottomSheetState extends State<BatteryAlertBottomSheet>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Low battery detected!',
+                    'battery emergency!',
                     style: TextStyle(
                       fontSize: 16,
                       color: subTextColor,

@@ -115,6 +115,8 @@ class AppDelegate: FlutterAppDelegate {
                 self.resetDockIcon()
                 //setDockIcon("AppIcon")
                 result(nil)
+            case "getLogFilePath":
+                result(globalLogFilePath)
             default:
                 result(FlutterMethodNotImplemented)
             }

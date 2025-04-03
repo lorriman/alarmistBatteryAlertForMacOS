@@ -104,6 +104,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   //settings
   int _settingHighChargeLevel = 80;
   int _settingLowChargeLevel = 25;
+  //percentage for warning pings
+  int _percent = 2;
   String? _settingHighChargePath;
   String? _settingLowChargePath;
   bool _settingRemoveFromDock = false;
@@ -356,7 +358,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             );
         }
       } else if (_settingHighPingEnabled &&
-          _batteryLevel >= _settingHighChargeLevel - 5 &&
+          _batteryLevel >= _settingHighChargeLevel - _percent &&
           _batteryLevel < _settingHighChargeLevel &&
           delta > 0) {
         _playHighPing();
@@ -435,7 +437,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             );
         }
       } else if (_settingLowPingEnabled &&
-          _batteryLevel <= _settingLowChargeLevel + 5 &&
+          _batteryLevel <= _settingLowChargeLevel + _percent &&
           _batteryLevel > _settingLowChargeLevel &&
           delta < 0) {
         _playLowPing();

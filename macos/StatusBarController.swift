@@ -145,6 +145,9 @@ class StatusBarController {
 
 }
 
+// Global variable for log file path
+var globalLogFilePath: String = ""
+
 func logToFile(_ message: String) {
     // Static flag to track first use in current session
     struct LogState {
@@ -154,6 +157,9 @@ func logToFile(_ message: String) {
     NSLog(message)
     let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     let logFileURL = documentsDirectory.appendingPathComponent("app_log.txt")
+
+    // Set the global path variable
+    globalLogFilePath = logFileURL.path
 
     let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .long)
     let logMessage = "[\(timestamp)] \(message)\n"
