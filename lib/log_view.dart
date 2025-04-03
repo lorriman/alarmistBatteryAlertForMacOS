@@ -76,7 +76,7 @@ class ErrorLogWidget extends StatelessWidget {
                         CupertinoIcons.doc_on_clipboard,
                         size: 16,
                         color: isDark
-                            ? CupertinoColors.systemGrey
+                            ? CupertinoColors.systemGrey6
                             : CupertinoColors.activeBlue,
                       ),
                       const SizedBox(width: 4),
@@ -85,7 +85,7 @@ class ErrorLogWidget extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           color: isDark
-                              ? CupertinoColors.systemGrey
+                              ? CupertinoColors.systemGrey6
                               : CupertinoColors.activeBlue,
                         ),
                       ),
@@ -108,7 +108,7 @@ class ErrorLogWidget extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   color: isDark
-                      ? CupertinoColors.systemGrey6
+                      ? CupertinoColors.systemFill
                       : CupertinoColors.systemGrey5,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
