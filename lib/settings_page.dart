@@ -82,6 +82,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _highChargePlayer.dispose();
     _lowChargePlayer.dispose();
     super.dispose();
+    print('disposed settings_page');
   }
 
   void _setupAudioPlayerListeners() {
@@ -100,15 +101,17 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _highChargePath = prefs.getString('high_charge_path');
-      _lowChargePath = prefs.getString('low_charge_path');
-      _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
-      _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? true;
-      _removeFromDock = prefs.getBool('remove_from_dock') ?? false;
-      p('Settings _loadSettings', '_removeFromDock', _removeFromDock);
-      _warningPings = prefs.getBool('warning_pings') ?? false;
-    });
+    if (mounted)
+      setState(() {
+        _highChargePath = prefs.getString('high_charge_path');
+        _lowChargePath = prefs.getString('low_charge_path');
+        _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
+        _bringToFrontOnWarning =
+            prefs.getBool('bring_to_front_warning') ?? true;
+        _removeFromDock = prefs.getBool('remove_from_dock') ?? false;
+        p('Settings _loadSettings', '_removeFromDock', _removeFromDock);
+        _warningPings = prefs.getBool('warning_pings') ?? false;
+      });
   }
 
   Future<void> _saveSettings() async {
@@ -130,13 +133,14 @@ class _SettingsPageState extends State<SettingsPage> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(key, file.path);
       onPathChanged(file.path);
-      setState(() {
-        if (key == 'high_charge_path') {
-          _highChargePath = file.path;
-        } else {
-          _lowChargePath = file.path;
-        }
-      });
+      if (mounted)
+        setState(() {
+          if (key == 'high_charge_path') {
+            _highChargePath = file.path;
+          } else {
+            _lowChargePath = file.path;
+          }
+        });
     }
   }
 
@@ -145,34 +149,36 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(key);
     onPathChanged('');
-    setState(() {
-      if (key == 'high_charge_path') {
-        _highChargePath = null;
-        if (_isHighChargePlaying) {
-          _highChargePlayer.stop();
-          _isHighChargePlaying = false;
+    if (mounted)
+      setState(() {
+        if (key == 'high_charge_path') {
+          _highChargePath = null;
+          if (_isHighChargePlaying) {
+            _highChargePlayer.stop();
+            _isHighChargePlaying = false;
+          }
+        } else {
+          _lowChargePath = null;
+          if (_isLowChargePlaying) {
+            _lowChargePlayer.stop();
+            _isLowChargePlaying = false;
+          }
         }
-      } else {
-        _lowChargePath = null;
-        if (_isLowChargePlaying) {
-          _lowChargePlayer.stop();
-          _isLowChargePlaying = false;
-        }
-      }
-    });
+      });
   }
 
   Future<void> _playAudio(
       String? filePath, AudioPlayer player, bool isHighCharge) async {
     if (isHighCharge ? _isHighChargePlaying : _isLowChargePlaying) {
       await player.stop();
-      setState(() {
-        if (isHighCharge) {
-          _isHighChargePlaying = false;
-        } else {
-          _isLowChargePlaying = false;
-        }
-      });
+      if (mounted)
+        setState(() {
+          if (isHighCharge) {
+            _isHighChargePlaying = false;
+          } else {
+            _isLowChargePlaying = false;
+          }
+        });
     } else {
       if (filePath == null) {
         if (isHighCharge)
@@ -181,15 +187,16 @@ class _SettingsPageState extends State<SettingsPage> {
           widget.playDefaultLow();
       } else
         await player.play(DeviceFileSource(filePath));
-      setState(() {
-        if (filePath != null) {
-          if (isHighCharge) {
-            _isHighChargePlaying = true;
-          } else {
-            _isLowChargePlaying = true;
+      if (mounted)
+        setState(() {
+          if (filePath != null) {
+            if (isHighCharge) {
+              _isHighChargePlaying = true;
+            } else {
+              _isLowChargePlaying = true;
+            }
           }
-        }
-      });
+        });
     }
   }
 
@@ -205,7 +212,7 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (context) => CupertinoAlertDialog(
         title: Text('Alarmist Battery Alert'),
         content: Text(
-            'v. ${info.version.toString()} +${info.buildNumber}\n© 2025 George Lorenz X: @GlorenzW\n99% made with Grok 3.0 beta'),
+            'version ${info.version.toString()} +${info.buildNumber}\n© 2025 George Lorenz X: @GlorenzW\n99% made with Grok 3.0 beta'),
         actions: [
           CupertinoDialogAction(
             child: Text('OK'),

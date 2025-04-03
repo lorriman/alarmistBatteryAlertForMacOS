@@ -264,10 +264,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       }
     }
     _prevBatteryState = state;
-
-    setState(() {
-      _handleBatteryChanges();
-    });
+    if (mounted)
+      setState(() {
+        _handleBatteryChanges();
+      });
   }
 
   void resetBringToFrontFlags() {
@@ -331,7 +331,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                   onPause: () {
                     setState(() {
                       _isPaused = true;
-
                       _stopAudio();
                     });
                     Navigator.pop(context);
@@ -460,8 +459,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
-    if (!test) _isAlerting = true;
-    setState(() {});
+    if (mounted)
+      setState(() {
+        if (!test) _isAlerting = true;
+      });
   }
 
   Future<void> _playLowChargeAudio(
@@ -475,8 +476,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
-    if (!test) _isAlerting = true;
-    setState(() {});
+    if (mounted)
+      setState(() {
+        if (!test) _isAlerting = true;
+      });
   }
 
   Future<void> _bringToFront() async {
@@ -497,8 +500,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   Future<void> _stopAudio() async {
     await _alertPlayer.stop();
     await _pingPlayer.stop();
-    _isAlerting = false;
-    setState(() {});
+    if (mounted)
+      setState(() {
+        _isAlerting = false;
+      });
   }
 
   @override
