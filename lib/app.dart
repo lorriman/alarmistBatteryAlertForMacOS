@@ -255,6 +255,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     _batteryLevel = await _battery.batteryLevel;
 
     if (_prevBatteryState != state) {
+      _isSnoozed = false;
+      _isPaused = false;
       _animateIcons = false;
       resetBringToFrontFlags();
       resetMacOSDockIcon();
@@ -642,7 +644,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           ),
           const SizedBox(height: 8),
           Text(
-            '${_isConnected ? "Connected" : "Disconnected"}, ${_isCharging ? "Charging" : "Discharging"}',
+            //to avoid confusion don't show 'discharging' when connected
+            '${_isConnected ? "Connected" : "Disconnected"}${_isCharging ? ", Charging" : (_isConnected ? "" : ', Discharging')}',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
