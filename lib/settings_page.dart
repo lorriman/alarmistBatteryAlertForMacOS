@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:alarmist_battery_alert/method_channels.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' as material;
@@ -10,6 +13,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:path/path.dart' as path;
 
 import 'app.dart';
+import 'log_view.dart';
 
 p(String label, String variable, dynamic value) {
   if (!kReleaseMode) print('$label - $variable: value:$value');
@@ -412,17 +416,39 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 Column(
                   children: [
-                    Text(
-                      'Version ${versionInfo?.version.toString() ?? ''} +${versionInfo?.buildNumber ?? ''}', // Replace with your app version
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: CupertinoTheme.of(context).brightness ==
-                                Brightness.dark
-                            ? CupertinoColors.systemGrey2
-                            : CupertinoColors.systemGrey,
-                        fontWeight: FontWeight.w400,
+                    GestureDetector(
+                      onDoubleTap: () async {
+                        String contents = '';
+                        try {
+                          final String filePath = await getLogFilePath() ?? '';
+                          if (filePath == '') {
+                            contents = 'could not get log file path';
+                          } else {
+                            final file = File(filePath);
+                            contents = await file.readAsString();
+                          }
+                        } catch (e) {
+                          print('Error reading file: $e');
+                        }
+
+                        showCupertinoSheet(
+                          context: context,
+                          pageBuilder: (context) =>
+                              ErrorLogWidget(errorLogText: contents),
+                        );
+                      },
+                      child: Text(
+                        'Version ${versionInfo?.version.toString() ?? ''} +${versionInfo?.buildNumber ?? ''}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: CupertinoTheme.of(context).brightness ==
+                                  Brightness.dark
+                              ? CupertinoColors.systemGrey2
+                              : CupertinoColors.systemGrey,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -598,8 +624,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: CupertinoButton(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  color:
-                      CupertinoTheme.of(context).primaryColor.withOpacity(0.9),
+                  color: CupertinoTheme.of(context)
+                      .primaryColor
+                      .withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(8),
                   child: Text(
                     "Select Audio File",
@@ -614,7 +641,9 @@ class _SettingsPageState extends State<SettingsPage> {
               CupertinoButton(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: CupertinoTheme.of(context).primaryColor.withOpacity(0.3),
+                color: CupertinoTheme.of(context)
+                    .primaryColor
+                    .withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(8),
                 child: Text(
                   "Reset",

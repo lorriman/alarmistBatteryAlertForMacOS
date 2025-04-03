@@ -8,71 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:universal_platform/universal_platform.dart';
 import 'package:window_manager/window_manager.dart';
+import 'method_channels.dart';
 import 'settings_page.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/services.dart';
 import 'alert_bottomsheet.dart';
-
-// Define the MethodChannel
-const platform = MethodChannel('com.example.app/statusbar');
-
-// Function to show the popover
-Future<void> showMacOSPopover() async {
-  try {
-    await platform.invokeMethod('showPopover');
-  } on PlatformException catch (e) {
-    print('Failed to show popover: ${e.message}');
-  }
-}
-
-Future<void> hideMacOSDockIcon() async {
-  try {
-    await platform.invokeMethod('hideDockIcon');
-  } on PlatformException catch (e) {
-    print('Failed to hide dock icon: ${e.message}');
-  }
-}
-
-Future<void> showMacOSDockIcon() async {
-  try {
-    await platform.invokeMethod('showDockIcon');
-  } on PlatformException catch (e) {
-    print('Failed to show dock icon: ${e.message}');
-  }
-}
-
-//use after an animation
-Future<void> resetMacOSDockIcon() async {
-  try {
-    await platform.invokeMethod('resetDockIcon');
-  } on PlatformException catch (e) {
-    print('Failed to show dock icon: ${e.message}');
-  }
-}
-
-Future<void> resetMacOSStatusBarIcon() async {
-  try {
-    await platform.invokeMethod('resetStatusBarIcon');
-  } on PlatformException catch (e) {
-    print('Failed to show status bar icon: ${e.message}');
-  }
-}
-
-Future<void> animateMacOSStatusBarIcon() async {
-  try {
-    await platform.invokeMethod('animateStatusBarIcon');
-  } on PlatformException catch (e) {
-    print('failed to animate icon: ${e.message}');
-  }
-}
-
-Future<void> animateMacOSDockIcon() async {
-  try {
-    await platform.invokeMethod('animateDockIcon');
-  } on PlatformException catch (e) {
-    print('failed to animate icon: ${e.message}');
-  }
-}
 
 class BatteryMonitorApp extends StatefulWidget {
   const BatteryMonitorApp({super.key});
@@ -113,7 +53,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   bool _settingHighPingEnabled = true;
   bool _settingLowPingEnabled = true;
   bool _settingBringToFrontOnAlert = true;
-  bool _settingBringToFrontOnWarning = true;
 
   int? _prevBatteryLevel;
   final Battery _battery = Battery();
@@ -121,8 +60,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   BatteryState? _prevBatteryState;
 
   bool _hasShownAlert = false;
-  bool _hasShownHighPing = false;
-  bool _hasShownLowPing = false;
 
   late Timer _timerForStatusBarIconAnimation;
   late Timer _timerForDockIconAnimation;
@@ -221,8 +158,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     p('MAIN _loadSettings', '_settingRemoveFromDock', _settingRemoveFromDock);
     _settingBringToFrontOnAlert =
         await prefs.getBool('bring_to_front_alert') ?? true;
-    _settingBringToFrontOnWarning =
-        await prefs.getBool('bring_to_front_warning') ?? false;
   }
 
   _doSettings() async {
@@ -276,8 +211,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   void resetBringToFrontFlags() {
     _hasShownAlert = false;
-    _hasShownHighPing = false;
-    _hasShownLowPing = false;
   }
 
   void _handleBatteryChanges() {
