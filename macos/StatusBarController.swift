@@ -146,12 +146,23 @@ class StatusBarController {
 }
 
 func logToFile(_ message: String) {
+    // Static flag to track first use in current session
+    struct LogState {
+        static var isFirstUse = true
+    }
+
     NSLog(message)
     let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     let logFileURL = documentsDirectory.appendingPathComponent("app_log.txt")
 
     let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .long)
     let logMessage = "[\(timestamp)] \(message)\n"
+
+    // Check if this is the first use and truncate if needed
+    if LogState.isFirstUse {
+        try? "".write(to: logFileURL, atomically: true, encoding: .utf8)
+        LogState.isFirstUse = false
+    }
 
     if let fileHandle = try? FileHandle(forWritingTo: logFileURL) {
         fileHandle.seekToEndOfFile()
