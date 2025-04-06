@@ -1,8 +1,10 @@
+import AppKit
 import Cocoa
 import FlutterMacOS
-import os.log
 import Foundation
-import AppKit
+import os.log
+
+
 
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -13,37 +15,37 @@ class AppDelegate: FlutterAppDelegate {
     // Instance of the popover that will display the Flutter UI
     var flutterUIPopover = NSPopover()
 
-    private var animateDockIndex: Int = 3 //the first two are B&W for the statusbar
+    private var animateDockIndex: Int = 3 // the first two are B&W for the statusbar
 
     override init() {
         // Set the popover behavior to transient, meaning it will close when the user clicks outside of it
         flutterUIPopover.behavior = .transient
-        //setDockIcon("")
+        // setDockIcon("")
     }
 
     // Function to determine whether the application should terminate when the last window is closed
-    override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+    override func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
         // Return false to keep the application running even if all windows are closed
         return false
     }
 
-    //quit if secondary instance
-    override func applicationWillFinishLaunching(_ notification: Notification) {
-            let bundleID = Bundle.main.bundleIdentifier!
-            let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+    // quit if secondary instance
+    override func applicationWillFinishLaunching(_: Notification) {
+        let bundleID = Bundle.main.bundleIdentifier!
+        let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
 
-            if runningApps.count > 1 {
-                for app in runningApps {
-                    if app != NSRunningApplication.current {
-                        logToFile("2nd instance of app, quitting")
-                        app.activate(options: .activateIgnoringOtherApps)
-                        NSApp.terminate(nil) // Quit before fully launching
-                        exit(0)
-                        break
-                    }
+        if runningApps.count > 1 {
+            for app in runningApps {
+                if app != NSRunningApplication.current {
+                    logToFile("2nd instance of app, quitting")
+                    app.activate(options: .activateIgnoringOtherApps)
+                    NSApp.terminate(nil) // Quit before fully launching
+                    exit(0)
+                    break
                 }
             }
         }
+    }
 
     // Function called when the application has finished launching
     override func applicationDidFinishLaunching(_ aNotification: Notification) {
@@ -60,16 +62,15 @@ class AppDelegate: FlutterAppDelegate {
         flutterUIPopover.contentViewController = flutterViewController
 
         // Initialize the status bar controller with the popover
-        DispatchQueue.main.asyncAfter(deadline: .now() ) {
-
-            self.statusBarController = StatusBarController(self.flutterUIPopover,mainFlutterWindow: self.mainFlutterWindow, methodChannel: self.channel!)
+        DispatchQueue.main.asyncAfter(deadline: .now()) {
+            self.statusBarController = StatusBarController(self.flutterUIPopover, mainFlutterWindow: self.mainFlutterWindow, methodChannel: self.channel!)
             if self.statusBarController == nil {
                 logToFile("Error: Status bar item button is nil")
             } else {
-            //this is a hack to get the launch window to appear near the status item
-            self.statusBarController?.showPopover(self)
-            self.statusBarController?.hidePopover(self)
-            self.statusBarController?.showPopover(self)
+                // this is a hack to get the launch window to appear near the status item
+                self.statusBarController?.showPopover(self)
+                self.statusBarController?.hidePopover(self)
+                self.statusBarController?.showPopover(self)
             }
         }
 
@@ -78,13 +79,13 @@ class AppDelegate: FlutterAppDelegate {
 
         logToFile(mainFlutterWindow == nil ? "mainFlutterWindow=nil" : "mainFlutterWindow is not nil")
 
-       // Set up the MethodChannel
+        // Set up the MethodChannel
         channel = FlutterMethodChannel(
-            name: "com.example.app/statusbar",
+            name: "com.example.app/Alarmist",
             binaryMessenger: flutterViewController.engine.binaryMessenger
         )
 
- // Handle method calls from Flutter
+        // Handle method calls from Flutter
         channel?.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
             switch call.method {
             case "showPopover":
@@ -96,12 +97,12 @@ class AppDelegate: FlutterAppDelegate {
                     logToFile("UNAVAILABLE Status bar button not available")
                     result(FlutterError(code: "UNAVAILABLE", message: "Status bar button not available", details: nil))
                 }
-               case "hideDockIcon":
+            case "hideDockIcon":
                 self.hideDockIcon()
                 result(nil)
-               case "showDockIcon":
-               self.showDockIcon()
-               result(nil)
+            case "showDockIcon":
+                self.showDockIcon()
+                result(nil)
             case "animateStatusBarIcon":
                 self.statusBarController?.animateIcon()
                 result(nil)
@@ -113,21 +114,34 @@ class AppDelegate: FlutterAppDelegate {
                 result(nil)
             case "resetDockIcon":
                 self.resetDockIcon()
-                //setDockIcon("AppIcon")
+                // setDockIcon("AppIcon")
                 result(nil)
             case "getLogFilePath":
                 result(globalLogFilePath)
+            case "getSwapUsage":
+                //logToFile("Method Channel getSwapUsage  invoked")
+                if let arguments = call.arguments as? [String: String],
+                   let unitString = arguments["unit"],
+                   unitString == "gigabytes"
+                {
+                    result(flutterFetchSwapUsage(unit: .gigabytes))
+                } else {
+                    result(flutterFetchSwapUsage(unit: .megabytes)) // Default case
+                }
+
             default:
                 result(FlutterMethodNotImplemented)
             }
         }
 
-
         // Call the superclass's applicationDidFinishLaunching function to perform any additional setup
         super.applicationDidFinishLaunching(aNotification)
     }
 
-    override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+
+
+    // Function called when the application is about to quit
+    override func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         // Show the popover when the Dock icon is clicked
         if let statusBarController = statusBarController {
             statusBarController.showPopover(self)
@@ -135,51 +149,47 @@ class AppDelegate: FlutterAppDelegate {
         return true
     }
 
-     func showDockIcon() {
-            NSApp.setActivationPolicy(.regular)
-            //NSApp.activate(ignoringOtherApps: true)
+    func showDockIcon() {
+        NSApp.setActivationPolicy(.regular)
+        // NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func hideDockIcon() {
+        NSApp.setActivationPolicy(.accessory)
+        // mainFlutterWindow?.makeKeyAndOrderFront(nil)
+        if let statusBarController = statusBarController {
+            // statusBarController.showPopover(self)
         }
+    }
 
-        func hideDockIcon() {
-            NSApp.setActivationPolicy(.accessory)
-            //mainFlutterWindow?.makeKeyAndOrderFront(nil)
-             if let statusBarController = statusBarController {
-                        //statusBarController.showPopover(self)
-                    }
-
+    func setDockIcon(_ iconAsset: String) {
+        // Load your image (e.g., from the asset catalog or a file)
+        // assert(iconAsset !="" , NSLog("iconAsset is empty") )
+        // assert(iconAsset !="" , {return NSLog("iconAsset is empty string")}() )
+        if let newIcon = NSImage(named: iconAsset) {
+            // Set the new icon to the Dock
+            NSApplication.shared.dockTile.contentView = NSImageView(image: newIcon)
+            NSApplication.shared.dockTile.display()
+        } else {
+            print("Error: Could not load the custom Dock icon image from assets:" + iconAsset)
         }
+    }
 
-
-        func setDockIcon(_ iconAsset : String) {
-            // Load your image (e.g., from the asset catalog or a file)
-            //assert(iconAsset !="" , NSLog("iconAsset is empty") )
-            //assert(iconAsset !="" , {return NSLog("iconAsset is empty string")}() )
-            if let newIcon = NSImage(named: iconAsset) {
-                // Set the new icon to the Dock
-                NSApplication.shared.dockTile.contentView = NSImageView(image: newIcon)
-                NSApplication.shared.dockTile.display()
-            } else {
-                print("Error: Could not load the custom Dock icon image from assets:" + iconAsset)
-            }
+    func animateDockIcon() {
+        setDockIcon("DockAnimate256_" + String(animateDockIndex))
+        animateDockIndex += 1
+        if animateDockIndex == 13 {
+            animateDockIndex = 1
         }
+    }
 
-        func animateDockIcon(){
-               setDockIcon("DockAnimate256_" + String(animateDockIndex) )
-               animateDockIndex += 1
-               if animateDockIndex == 13 {
-                   animateDockIndex = 1
-               }
-        }
+    func resetDockIcon() {
+        NSApplication.shared.applicationIconImage = nil
+    }
 
-        func resetDockIcon(){
-            NSApplication.shared.applicationIconImage=nil;
-        }
-
-
-
-        override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
-          return true
-        }
+    override func applicationSupportsSecureRestorableState(_: NSApplication) -> Bool {
+        return true
+    }
 }
 
 func consoleLogAssert(_ message: String, line: Int = #line, function: String = #function, file: String = #file) -> String {
@@ -189,18 +199,14 @@ func consoleLogAssert(_ message: String, line: Int = #line, function: String = #
     return s
 }
 
-
-
 /*
-@main
-class AppDelegate: FlutterAppDelegate {
+ @main
+ class AppDelegate: FlutterAppDelegate {
 
-
-
-//original
-  override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    return false
-  }
-  //end original
-}
-*/
+ //original
+   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+     return false
+   }
+   //end original
+ }
+ */

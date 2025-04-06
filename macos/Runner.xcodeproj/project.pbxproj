@@ -34,6 +34,7 @@
 		3745D6542D7CFEB3000CCBA2 /* app_icon 2.png in Resources */ = {isa = PBXBuildFile; fileRef = 3745D6532D7CFEB3000CCBA2 /* app_icon 2.png */; };
 		3745D6552D7D16C2000CCBA2 /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		37CF72E22D7DD55B004FE9DA /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37CF72E12D7DD55B004FE9DA /* StatusBarController.swift */; };
+		37D85D4C2DA2EC1700424ED3 /* swapMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37D85D4B2DA2EC1700424ED3 /* swapMemory.swift */; };
 		F1483B85777EFEFEB675A50C /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78F6316EC03C755422737976 /* Pods_Runner.framework */; };
 /* End PBXBuildFile section */
 
@@ -92,6 +93,8 @@
 		3745D6512D7CFDE9000CCBA2 /* app_icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = app_icon.png; sourceTree = "<group>"; };
 		3745D6532D7CFEB3000CCBA2 /* app_icon 2.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "app_icon 2.png"; sourceTree = "<group>"; };
 		37CF72E12D7DD55B004FE9DA /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
+		37D85D4B2DA2EC1700424ED3 /* swapMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = swapMemory.swift; sourceTree = "<group>"; };
+		37D85D4D2DA2ECD600424ED3 /* Flutter Assemble-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Flutter Assemble-Bridging-Header.h"; sourceTree = "<group>"; };
 		418ECCA7A8986034A05DE500 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		78F6316EC03C755422737976 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
@@ -158,6 +161,7 @@
 		33CC10E42044A3C60003C045 = {
 			isa = PBXGroup;
 			children = (
+				37D85D4B2DA2EC1700424ED3 /* swapMemory.swift */,
 				37083BB92D7EFBEB004D66A2 /* icon.icns */,
 				37083BB72D7ECBE9004D66A2 /* LaunchAtLogin.entitlements */,
 				3745D6532D7CFEB3000CCBA2 /* app_icon 2.png */,
@@ -169,6 +173,7 @@
 				33CC10EE2044A3C60003C045 /* Products */,
 				613C8894A37AF0ACA05AE7D4 /* Pods */,
 				3B344066D2C6E086DA82B578 /* Frameworks */,
+				37D85D4D2DA2ECD600424ED3 /* Flutter Assemble-Bridging-Header.h */,
 			);
 			sourceTree = "<group>";
 		};
@@ -313,6 +318,7 @@
 					};
 					33CC111A2044C6BA0003C045 = {
 						CreatedOnToolsVersion = 9.2;
+						LastSwiftMigration = 1630;
 						ProvisioningStyle = Manual;
 					};
 				};
@@ -481,6 +487,7 @@
 				3745D6552D7D16C2000CCBA2 /* GeneratedPluginRegistrant.swift in Sources */,
 				37CF72E22D7DD55B004FE9DA /* StatusBarController.swift in Sources */,
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
+				37D85D4C2DA2EC1700424ED3 /* swapMemory.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -634,8 +641,11 @@
 		338D0CEB231458BD00FA5F75 /* Profile */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Manual;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Flutter Assemble-Bridging-Header.h";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Profile;
 		};
@@ -796,16 +806,23 @@
 		33CC111C2044C6BA0003C045 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Manual;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Flutter Assemble-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
 		33CC111D2044C6BA0003C045 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Flutter Assemble-Bridging-Header.h";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};

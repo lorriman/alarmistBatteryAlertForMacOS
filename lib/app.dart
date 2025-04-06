@@ -2,16 +2,17 @@ import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:universal_platform/universal_platform.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:flutter/services.dart';
 import 'method_channels.dart';
 import 'settings_page.dart';
 import 'package:battery_plus/battery_plus.dart';
-import 'package:flutter/services.dart';
 import 'alert_bottomsheet.dart';
 
 class BatteryMonitorApp extends StatefulWidget {
@@ -25,12 +26,11 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     with SingleTickerProviderStateMixin {
   final AudioPlayer _alertPlayer = AudioPlayer();
   final AudioPlayer _pingPlayer = AudioPlayer();
+  final AudioPlayer _swapPingPlayer = AudioPlayer();
 
-  //this is for button effects not the icons
   late AnimationController _sweepController;
   late Animation<double> _sweepAnimation;
 
-  //separately - does not use animation widgets above rather timers and methodchannels
   bool _animateIcons = false;
 
   // State variables
@@ -40,11 +40,14 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   bool _isPaused = false;
   bool _isSnoozed = false;
   bool _isAlerting = false;
+  double _swapUsageMB = 0.0; // New variable for swap usage
+  bool _isSwapAlerting = false; // New variable for swap alert state
+  Timer? _swapCheckTimer; // Timer for swap polling
+  DateTime? _swapPauseUntil; // For tracking pause duration
 
-  //settings
+  // Settings
   int _settingHighChargeLevel = 80;
   int _settingLowChargeLevel = 25;
-  //percentage for warning pings
   int _percent = 2;
   String? _settingHighChargePath;
   String? _settingLowChargePath;
@@ -65,16 +68,16 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   late Timer _timerForDockIconAnimation;
   Timer? _snoozeTimer;
   Timer? _countdownTimer;
-  int _snoozeDurationSeconds = 600; // Default 10 minutes in seconds
+  int _snoozeDurationSeconds = 600;
   int _remainingSnoozeSeconds = 0;
 
-  //in case of double instantiation, a flutter hazard
   static int _instanceCount = 0;
+
+  static const platform = MethodChannel('com.example.app/Alarmist');
 
   @override
   void initState() {
     super.initState();
-    print('initState BatteryMonitorApp: ${this.hashCode}');
     _instanceCount++;
     assert(_instanceCount == 1);
 
@@ -84,6 +87,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       _initTimerForStatusBarIconAnimation();
       _initTimerForDockIconAnimation();
       _startBatteryMonitoring();
+      _startSwapMonitoring(); // Start swap monitoring
     });
   }
 
@@ -115,6 +119,51 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     });
   }
 
+  void _startSwapMonitoring() {
+    if (kReleaseMode) return;
+    _swapCheckTimer = Timer.periodic(Duration(seconds: 5), (timer) async {
+      await _checkSwapUsage();
+    });
+  }
+
+  Future<void> _checkSwapUsage() async {
+    try {
+      final result = await platform.invokeMethod('getSwapUsage');
+      if (result is Map) {
+        final double swapMB = (result['amount'] as int) / (1024 * 1024);
+        setState(() {
+          _swapUsageMB = swapMB;
+        });
+
+        // Check if swap exceeds 500MB and handle alerting
+        if (swapMB > 2000 &&
+            (_swapPauseUntil == null ||
+                DateTime.now().isAfter(_swapPauseUntil!))) {
+          if (!_isSwapAlerting) {
+            _playSwapHighPing();
+            _isSwapAlerting = true;
+          }
+        } else if (_isSwapAlerting && swapMB <= 2000) {
+          _stopSwapAudio();
+          _isSwapAlerting = false;
+        }
+      }
+    } catch (e) {
+      print('Error fetching swap usage: $e');
+    }
+  }
+
+  Future<void> _playSwapHighPing() async {
+    await _swapPingPlayer.setSource(AssetSource('audio/ping2.m4a'));
+    await _swapPingPlayer.setReleaseMode(ReleaseMode.loop);
+    await _swapPingPlayer.resume();
+  }
+
+  Future<void> _stopSwapAudio() async {
+    await _swapPingPlayer.stop();
+    _isSwapAlerting = false;
+  }
+
   void _startSnoozeCountdown() {
     _countdownTimer?.cancel();
     _remainingSnoozeSeconds = _snoozeDurationSeconds;
@@ -132,40 +181,38 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   @override
   void dispose() {
-    print('disposing BatteryMonitorApp ');
     _timerForDockIconAnimation.cancel();
     _timerForStatusBarIconAnimation.cancel();
     _snoozeTimer?.cancel();
     _countdownTimer?.cancel();
+    _swapCheckTimer?.cancel(); // Clean up swap timer
     _batteryStateSubscription?.cancel();
     _alertPlayer.dispose();
     _pingPlayer.dispose();
+    _swapPingPlayer.dispose();
     _sweepController.dispose();
     super.dispose();
   }
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
-
-    _settingHighChargeLevel = await prefs.getInt('high_charge') ?? 80;
-    _settingLowChargeLevel = await prefs.getInt('low_charge') ?? 20;
-    _settingHighPingEnabled = await prefs.getBool('high_ping') ?? false;
-    _settingLowPingEnabled = await prefs.getBool('low_ping') ?? false;
-    _settingHighChargePath = await prefs.getString('high_charge_path');
-    _settingLowChargePath = await prefs.getString('low_charge_path');
-    _settingPingsEnabled = await prefs.getBool('warning_pings') ?? false;
-    _settingRemoveFromDock = await prefs.getBool('remove_from_dock') ?? false;
-    p('MAIN _loadSettings', '_settingRemoveFromDock', _settingRemoveFromDock);
-    _settingBringToFrontOnAlert =
-        await prefs.getBool('bring_to_front_alert') ?? true;
+    _settingHighChargeLevel = prefs.getInt('high_charge') ?? 80;
+    _settingLowChargeLevel = prefs.getInt('low_charge') ?? 20;
+    _settingHighPingEnabled = prefs.getBool('high_ping') ?? false;
+    _settingLowPingEnabled = prefs.getBool('low_ping') ?? false;
+    _settingHighChargePath = prefs.getString('high_charge_path');
+    _settingLowChargePath = prefs.getString('low_charge_path');
+    _settingPingsEnabled = prefs.getBool('warning_pings') ?? false;
+    _settingRemoveFromDock = prefs.getBool('remove_from_dock') ?? false;
+    _settingBringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
   }
 
   _doSettings() async {
-    p('MAIN _doSettings', '_settingRemoveFromDock', _settingRemoveFromDock);
-    if (_settingRemoveFromDock)
+    if (_settingRemoveFromDock) {
       hideMacOSDockIcon();
-    else
+    } else {
       showMacOSDockIcon();
+    }
   }
 
   Future<void> _saveSettings() async {
@@ -176,7 +223,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     await prefs.setBool('low_ping', _settingLowPingEnabled);
     await prefs.setBool('warning_pings', _settingPingsEnabled);
     await prefs.setBool('remove_from_Dock', _settingRemoveFromDock);
-    p('MAIN _saveSettings', '_settingRemoveFromDock', _settingRemoveFromDock);
   }
 
   void _startBatteryMonitoring() {
@@ -203,10 +249,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       }
     }
     _prevBatteryState = state;
-    if (mounted)
-      setState(() {
-        _handleBatteryChanges();
-      });
+    if (mounted) setState(() => _handleBatteryChanges());
   }
 
   void resetBringToFrontFlags() {
@@ -230,10 +273,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         if (_settingBringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
-          if (false)
-            showCupertinoModalPopup(
-              context: context,
-              builder: (context) => BatteryAlertBottomSheet(
+          showCupertinoSheet(
+            context: context,
+            pageBuilder: (context) => Container(
+              height: 300,
+              color: CupertinoTheme.of(context).scaffoldBackgroundColor,
+              child: BatteryAlertBottomSheet(
                 onPause: () {
                   setState(() {
                     _isPaused = true;
@@ -246,7 +291,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                     _isSnoozed = true;
                     _stopAudio();
                     _snoozeTimer?.cancel();
-                    _snoozeDurationSeconds = 600; // 10 minutes
+                    _snoozeDurationSeconds = 600;
                     _snoozeTimer =
                         Timer(Duration(seconds: _snoozeDurationSeconds), () {
                       setState(() => _isSnoozed = false);
@@ -256,50 +301,14 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                   Navigator.pop(context);
                 },
               ),
-            );
-
-          if (true)
-            showCupertinoSheet(
-              context: context,
-              pageBuilder: (context) => Container(
-                height: 300,
-                color: CupertinoTheme.of(context).scaffoldBackgroundColor,
-                child: BatteryAlertBottomSheet(
-                  onPause: () {
-                    setState(() {
-                      _isPaused = true;
-                      _stopAudio();
-                    });
-                    Navigator.pop(context);
-                  },
-                  onSnooze: () {
-                    setState(() {
-                      _isSnoozed = true;
-                      _stopAudio();
-                      _snoozeTimer?.cancel();
-                      _snoozeDurationSeconds = 600; // 10 minutes
-                      _snoozeTimer =
-                          Timer(Duration(seconds: _snoozeDurationSeconds), () {
-                        setState(() => _isSnoozed = false);
-                      });
-                      _startSnoozeCountdown();
-                    });
-                    Navigator.pop(context);
-                  },
-                ),
-              ),
-            );
+            ),
+          );
         }
       } else if (_settingHighPingEnabled &&
           _batteryLevel >= _settingHighChargeLevel - _percent &&
           _batteryLevel < _settingHighChargeLevel &&
           delta > 0) {
         _playHighPing();
-        /* remove ping bring to front
-         if (_settingBringToFrontOnWarning && !_hasShownHighPing) {
-          _bringToFront();
-          _hasShownHighPing = true;
-        }*/
       } else {
         _stopAudio();
       }
@@ -310,10 +319,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         if (_settingBringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
           _hasShownAlert = true;
-          if (false)
-            showCupertinoModalPopup(
-              context: context,
-              builder: (context) => BatteryAlertBottomSheet(
+          showCupertinoSheet(
+            context: context,
+            pageBuilder: (context) => Container(
+              height: 300,
+              color: CupertinoTheme.of(context).scaffoldBackgroundColor,
+              child: BatteryAlertBottomSheet(
                 onPause: () {
                   setState(() {
                     _isPaused = true;
@@ -326,7 +337,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                     _isSnoozed = true;
                     _stopAudio();
                     _snoozeTimer?.cancel();
-                    _snoozeDurationSeconds = 600; // 10 minutes
+                    _snoozeDurationSeconds = 600;
                     _snoozeTimer =
                         Timer(Duration(seconds: _snoozeDurationSeconds), () {
                       setState(() => _isSnoozed = false);
@@ -336,49 +347,14 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                   Navigator.pop(context);
                 },
               ),
-            );
-          if (true)
-            showCupertinoSheet(
-              context: context,
-              pageBuilder: (context) => Container(
-                height: 300,
-                color: CupertinoTheme.of(context).scaffoldBackgroundColor,
-                child: BatteryAlertBottomSheet(
-                  onPause: () {
-                    setState(() {
-                      _isPaused = true;
-                      _stopAudio();
-                    });
-                    Navigator.pop(context);
-                  },
-                  onSnooze: () {
-                    setState(() {
-                      _isSnoozed = true;
-                      _stopAudio();
-                      _snoozeTimer?.cancel();
-                      _snoozeDurationSeconds = 600; // 10 minutes
-                      _snoozeTimer =
-                          Timer(Duration(seconds: _snoozeDurationSeconds), () {
-                        setState(() => _isSnoozed = false);
-                      });
-                      _startSnoozeCountdown();
-                    });
-                    Navigator.pop(context);
-                  },
-                ),
-              ),
-            );
+            ),
+          );
         }
       } else if (_settingLowPingEnabled &&
           _batteryLevel <= _settingLowChargeLevel + _percent &&
           _batteryLevel > _settingLowChargeLevel &&
           delta < 0) {
         _playLowPing();
-        /* remove ping bring to front
-        if (_settingBringToFrontOnWarning && !_hasShownLowPing) {
-          _bringToFront();
-          _hasShownLowPing = true;
-        } */
       } else {
         _stopAudio();
       }
@@ -396,10 +372,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
-    if (mounted)
-      setState(() {
-        if (!test) _isAlerting = true;
-      });
+    if (mounted && !test) setState(() => _isAlerting = true);
   }
 
   Future<void> _playLowChargeAudio(
@@ -413,15 +386,11 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
-    if (mounted)
-      setState(() {
-        if (!test) _isAlerting = true;
-      });
+    if (mounted && !test) setState(() => _isAlerting = true);
   }
 
   Future<void> _bringToFront() async {
     if (UniversalPlatform.isMacOS) await showMacOSPopover();
-    //don't resetBringToFrontFlags here, ping flags are affected
   }
 
   Future<void> _playHighPing() async {
@@ -437,10 +406,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   Future<void> _stopAudio() async {
     await _alertPlayer.stop();
     await _pingPlayer.stop();
-    if (mounted)
-      setState(() {
-        _isAlerting = false;
-      });
+    if (mounted) setState(() => _isAlerting = false);
   }
 
   @override
@@ -460,6 +426,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     return Theme(
       data: material.Theme.of(context).brightness == material.Brightness.dark
@@ -475,13 +442,21 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               CupertinoIcons.power,
               color: CupertinoColors.systemRed,
             ),
-            onPressed: () {
-              exit(0);
-            },
+            onPressed: () => exit(0),
           ),
-          middle: Text(
-            'Alarmist Battery Alert',
-            style: CupertinoTheme.of(context).textTheme.navTitleTextStyle,
+          middle: GestureDetector(
+            onDoubleTap: () {
+              if (_isSwapAlerting) {
+                setState(() {
+                  _swapPauseUntil = DateTime.now().add(Duration(minutes: 10));
+                  _stopSwapAudio();
+                });
+              }
+            },
+            child: Text(
+              'Alarmist Battery Alert',
+              style: CupertinoTheme.of(context).textTheme.navTitleTextStyle,
+            ),
           ),
           trailing: CupertinoButton(
             padding: EdgeInsets.zero,
@@ -502,17 +477,11 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                       _playLowChargeAudio(loop: false, test: true),
                   onSavedNewSettings: () async {
                     await _loadSettings();
-                    p('MAIN CupertinoPageRoute', '_settingRemoveFromDock',
-                        _settingRemoveFromDock);
                     await _doSettings();
                   },
                 ),
               ),
             ),
-/*                .then((value) {
-              _loadSettings();
-              _doSettings();
-            }),*/
           ),
         ),
         child: SafeArea(
@@ -521,7 +490,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             child: Column(
               children: [
                 _buildBatteryStatusSection(),
-                const SizedBox(height: 40),
+                const SizedBox(height: 20),
+                if (!kReleaseMode)
+                  _buildSwapStatusSection(), // New swap status section
+                if (!kReleaseMode) const SizedBox(height: 20),
                 _buildChargeThresholdControls(),
                 const Spacer(),
                 _buildActionButtons(),
@@ -565,7 +537,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   Widget _buildBatteryStatusSection() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.symmetric(vertical: 15),
       width: double.infinity,
       decoration: BoxDecoration(
         color: CupertinoTheme.of(context).barBackgroundColor,
@@ -579,10 +551,38 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           ),
           const SizedBox(height: 8),
           Text(
-            //to avoid confusion don't show 'discharging' when connected
             '${_isConnected ? "Connected" : "Disconnected"}${_isCharging ? ", Charging" : (_isConnected ? "" : ', Discharging')}',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSwapStatusSection() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 15),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: CupertinoTheme.of(context).barBackgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            'Swap Usage',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${_swapUsageMB.toStringAsFixed(2)} MB',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          if (_isSwapAlerting && _swapPauseUntil != null)
+            Text(
+              'Paused until ${_swapPauseUntil!.hour}:${_swapPauseUntil!.minute}',
+              style: TextStyle(color: CupertinoColors.systemRed),
+            ),
         ],
       ),
     );
@@ -599,16 +599,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           pingEnabled: _settingHighPingEnabled,
           onChangedValue: (value) async {
             if (value.round() > _settingLowChargeLevel) {
-              setState(() {
-                _settingHighChargeLevel = value.round();
-              });
+              setState(() => _settingHighChargeLevel = value.round());
               await _saveSettings();
             }
           },
           onChangedSwitch: (value) async {
-            setState(() {
-              _settingHighPingEnabled = value;
-            });
+            setState(() => _settingHighPingEnabled = value);
             await _saveSettings();
           },
         ),
@@ -620,21 +616,17 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           pingEnabled: _settingLowPingEnabled,
           onChangedValue: (value) async {
             if (value.round() < _settingHighChargeLevel) {
-              setState(() {
-                _settingLowChargeLevel = value.round();
-              });
+              setState(() => _settingLowChargeLevel = value.round());
               await _saveSettings();
             }
           },
           onChangedSwitch: (value) async {
-            setState(() {
-              _settingLowPingEnabled = value;
-            });
+            setState(() => _settingLowPingEnabled = value);
             await _saveSettings();
           },
         ),
         if (_isSnoozed) ...[
-          const SizedBox(height: 30), // Equal spacing above
+          const SizedBox(height: 30),
           Container(
             height: 110,
             child: Row(
@@ -645,24 +637,23 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                   style: TextStyle(
                     color: CupertinoColors.systemRed,
                     fontWeight: FontWeight.bold,
-                    fontSize: 20, // Larger text size
+                    fontSize: 20,
                   ),
                 ),
                 SizedBox(
-                  width: 70, //otherwise it overflows
+                  width: 70,
                   child: Text(
                     '${(_remainingSnoozeSeconds ~/ 60).toString().padLeft(2, '0')}:${(_remainingSnoozeSeconds % 60).toString().padLeft(2, '0')}',
                     style: TextStyle(
                       color: CupertinoColors.systemRed,
                       fontWeight: FontWeight.bold,
-                      fontSize: 20, // Larger text size
+                      fontSize: 20,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          //const SizedBox(height: 60), // Equal spacing below
         ],
       ],
     );
@@ -696,25 +687,6 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           onChanged: onChangedValue,
           activeColor: CupertinoTheme.of(context).primaryColor,
         ),
-        /*Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                pingText,
-                style: TextStyle(
-                  color: CupertinoTheme.of(context).textTheme.textStyle.color,
-                ),
-              ),
-              CupertinoSwitch(
-                value: pingEnabled,
-                onChanged: onChangedSwitch,
-                activeTrackColor: CupertinoTheme.of(context).primaryColor,
-              ),
-            ],
-          ),
-        ),*/
       ],
     );
   }

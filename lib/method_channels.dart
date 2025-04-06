@@ -1,7 +1,7 @@
 // Define the MethodChannel
 import 'package:flutter/services.dart';
 
-const platform = MethodChannel('com.example.app/statusbar');
+const platform = MethodChannel('com.example.app/Alarmist');
 
 // Function to show the popover
 Future<void> showMacOSPopover() async {

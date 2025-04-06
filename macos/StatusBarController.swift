@@ -19,11 +19,9 @@ class StatusBarController {
 
     private var animateIndex: Int = 1
 
-
     // Initializer for the StatusBarController class
     init(_ popover: NSPopover, mainFlutterWindow: NSWindow?, methodChannel: FlutterMethodChannel) {
-
-        self.flutterUIPopover = popover
+        flutterUIPopover = popover
         self.mainFlutterWindow = mainFlutterWindow
         self.methodChannel = methodChannel
         appStatusBar = NSStatusBar.system
@@ -52,8 +50,6 @@ class StatusBarController {
         }
     }
 
-
-
     // Function to toggle the popover when the status bar item's button is clicked
     @objc func togglePopover(sender: AnyObject) {
         if flutterUIPopover.isShown {
@@ -64,7 +60,7 @@ class StatusBarController {
     }
 
     // Function to show the popover
-    func showPopover(_ sender: AnyObject) {
+    func showPopover(_: AnyObject) {
         if let statusBarMenuButton = statusBarMenuItem.button {
             // Hide the main Flutter window
             mainFlutterWindow?.orderOut(nil)
@@ -79,70 +75,65 @@ class StatusBarController {
         // Hide the popover
         flutterUIPopover.performClose(sender)
 
-         // Notify Flutter that the popover is hidden
-                methodChannel.invokeMethod("onPopoverHidden", arguments: nil) { result in
-                    if let error = result as? FlutterError {
-                        logToFile("Failed to notify Flutter of popover hidden: \(error.message ?? "Unknown error")")
-                    }
-                }
+        // Notify Flutter that the popover is hidden
+        methodChannel.invokeMethod("onPopoverHidden", arguments: nil) { result in
+            if let error = result as? FlutterError {
+                logToFile("Failed to notify Flutter of popover hidden: \(error.message ?? "Unknown error")")
+            }
+        }
 
         // Show the main Flutter window (optional, if you want to restore it)
         // mainFlutterWindow?.orderFront(nil)
         // logToFile("Main Flutter window shown")
     }
 
-    func animateIcon(){
-     if let statusBarMenuButton = statusBarMenuItem.button {
-                // Set the button's image
-                if let iconImage = NSImage(named: "cherrytop" + String(animateIndex) + ".png") {
-                    statusBarMenuButton.image = iconImage
-                } else {
-                    logToFile("Icon image not found, using fallback")
-                    statusBarMenuButton.title = "Alert" // Fallback to text
-                }
-
-                statusBarMenuButton.image?.size = NSSize(width: 36.0, height: 36.0)
-                statusBarMenuButton.image?.isTemplate = true
-       }  else {
-                     logToFile("statusBarMenuButton did not assign in animateIcon")
-                 }
-        animateIndex += 1
-           if animateIndex == 3 {
-               animateIndex = 1
-           }
-
-    }
-
-    func resetIcon(){
-
-           if let statusBarMenuButton = statusBarMenuItem.button {
-                // Set the button's image
-                if let iconImage = NSImage(named: "icon") {
-                    statusBarMenuButton.image = iconImage
-                } else {
-                    logToFile("Icon image not found, using fallback")
-                    statusBarMenuButton.title = "App" // Fallback to text
-                }
-
-                statusBarMenuButton.image?.size = NSSize(width: 32.0, height: 32.0)
-                statusBarMenuButton.image?.isTemplate = true
-
-                // Set the button's action to toggle the popover when clicked
-                statusBarMenuButton.action = #selector(togglePopover(sender:))
-
-                statusBarMenuButton.target = self
-
+    func animateIcon() {
+        if let statusBarMenuButton = statusBarMenuItem.button {
+            // Set the button's image
+            if let iconImage = NSImage(named: "cherrytop" + String(animateIndex) + ".png") {
+                statusBarMenuButton.image = iconImage
             } else {
-                logToFile("statusBarMenuButton did not assign")
+                logToFile("Icon image not found, using fallback")
+                statusBarMenuButton.title = "Alert" // Fallback to text
             }
 
+            statusBarMenuButton.image?.size = NSSize(width: 36.0, height: 36.0)
+            statusBarMenuButton.image?.isTemplate = true
+        } else {
+            logToFile("statusBarMenuButton did not assign in animateIcon")
+        }
+        animateIndex += 1
+        if animateIndex == 3 {
+            animateIndex = 1
+        }
     }
 
-    @objc func exitApp(_ sender: Any?) {
+    func resetIcon() {
+        if let statusBarMenuButton = statusBarMenuItem.button {
+            // Set the button's image
+            if let iconImage = NSImage(named: "icon") {
+                statusBarMenuButton.image = iconImage
+            } else {
+                logToFile("Icon image not found, using fallback")
+                statusBarMenuButton.title = "App" // Fallback to text
+            }
+
+            statusBarMenuButton.image?.size = NSSize(width: 32.0, height: 32.0)
+            statusBarMenuButton.image?.isTemplate = true
+
+            // Set the button's action to toggle the popover when clicked
+            statusBarMenuButton.action = #selector(togglePopover(sender:))
+
+            statusBarMenuButton.target = self
+
+        } else {
+            logToFile("statusBarMenuButton did not assign")
+        }
+    }
+
+    @objc func exitApp(_: Any?) {
         NSApplication.shared.terminate(nil)
     }
-
-
 }
 
 // Global variable for log file path
@@ -150,7 +141,7 @@ var globalLogFilePath: String = ""
 
 func logToFile(_ message: String) {
     // Static flag to track first use in current session
-    struct LogState {
+    enum LogState {
         static var isFirstUse = true
     }
 
