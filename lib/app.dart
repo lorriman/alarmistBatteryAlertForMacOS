@@ -121,12 +121,17 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
   void _startSwapMonitoring() {
     if (kReleaseMode) return;
-    _swapCheckTimer = Timer.periodic(Duration(seconds: 5), (timer) async {
+    _swapCheckTimer = Timer.periodic(Duration(seconds: 1), (timer) async {
       await _checkSwapUsage();
     });
   }
 
   Future<void> _checkSwapUsage() async {
+    if (_isPaused) {
+      _stopSwapAudio();
+      _isSwapAlerting = false;
+      return;
+    }
     try {
       final result = await platform.invokeMethod('getSwapUsage');
       if (result is Map) {
@@ -601,6 +606,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             if (value.round() > _settingLowChargeLevel) {
               setState(() => _settingHighChargeLevel = value.round());
               await _saveSettings();
+              _handleBatteryChanges();
             }
           },
           onChangedSwitch: (value) async {
@@ -618,6 +624,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             if (value.round() < _settingHighChargeLevel) {
               setState(() => _settingLowChargeLevel = value.round());
               await _saveSettings();
+              _handleBatteryChanges();
             }
           },
           onChangedSwitch: (value) async {
@@ -627,32 +634,29 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         ),
         if (_isSnoozed) ...[
           const SizedBox(height: 30),
-          Container(
-            height: 110,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Snoozed ',
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Snoozed ',
+                style: TextStyle(
+                  color: CupertinoColors.systemRed,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+              ),
+              SizedBox(
+                width: 70,
+                child: Text(
+                  '${(_remainingSnoozeSeconds ~/ 60).toString().padLeft(2, '0')}:${(_remainingSnoozeSeconds % 60).toString().padLeft(2, '0')}',
                   style: TextStyle(
                     color: CupertinoColors.systemRed,
                     fontWeight: FontWeight.bold,
                     fontSize: 20,
                   ),
                 ),
-                SizedBox(
-                  width: 70,
-                  child: Text(
-                    '${(_remainingSnoozeSeconds ~/ 60).toString().padLeft(2, '0')}:${(_remainingSnoozeSeconds % 60).toString().padLeft(2, '0')}',
-                    style: TextStyle(
-                      color: CupertinoColors.systemRed,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ],
@@ -672,20 +676,35 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            '$title: $value%',
-            style: TextStyle(
-              color: CupertinoTheme.of(context).textTheme.textStyle.color,
-            ),
+          child: Row(
+            children: [
+              Text(
+                '$title: ',
+                style: TextStyle(
+                  color: CupertinoTheme.of(context).textTheme.textStyle.color,
+                ),
+              ),
+              SizedBox(
+                width: 70,
+                child: Text(
+                  '$value%',
+                  style: TextStyle(
+                    color: CupertinoTheme.of(context).textTheme.textStyle.color,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        CupertinoSlider(
-          value: value.toDouble(),
-          min: 0,
-          max: 100,
-          divisions: 100,
-          onChanged: onChangedValue,
-          activeColor: CupertinoTheme.of(context).primaryColor,
+        Center(
+          child: CupertinoSlider(
+            value: value.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 100,
+            onChanged: onChangedValue,
+            activeColor: CupertinoTheme.of(context).primaryColor,
+          ),
         ),
       ],
     );
@@ -735,7 +754,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                   ),
                   child: Center(
                     child: Text(
-                      _isPaused ? 'Resume Alerts' : 'Pause Alerts',
+                      _isPaused ? '▶️ Resume Alerts' : '⏸️ Pause Alerts',
                       style: const TextStyle(color: CupertinoColors.white),
                     ),
                   ),

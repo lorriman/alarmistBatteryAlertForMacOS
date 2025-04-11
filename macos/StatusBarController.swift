@@ -25,7 +25,7 @@ class StatusBarController {
         self.mainFlutterWindow = mainFlutterWindow
         self.methodChannel = methodChannel
         appStatusBar = NSStatusBar.system
-        statusBarMenuItem = appStatusBar.statusItem(withLength: 28.0)
+        statusBarMenuItem = appStatusBar.statusItem(withLength: NSStatusItem.squareLength) // 28.0)
 
         // Configure the status bar item's button
         if let statusBarMenuButton = statusBarMenuItem.button {
@@ -34,7 +34,7 @@ class StatusBarController {
                 statusBarMenuButton.image = iconImage
             } else {
                 logToFile("Icon image not found, using fallback")
-                statusBarMenuButton.title = "App" // Fallback to text
+                statusBarMenuButton.title = "ABA" // Fallback to text
             }
 
             statusBarMenuButton.image?.size = NSSize(width: 32.0, height: 32.0)

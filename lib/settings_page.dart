@@ -279,6 +279,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
+                        /*
                         _buildAudioSelector(
                           title: "High Charge Sound",
                           filePath: _highChargePath,
@@ -311,6 +312,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ),
                         const SizedBox(height: _boxGap),
+                        */
                         Container(
                           decoration: BoxDecoration(
                             color:
