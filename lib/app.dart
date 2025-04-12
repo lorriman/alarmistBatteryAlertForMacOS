@@ -43,6 +43,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   double _swapUsageMB = 0.0; // New variable for swap usage
   bool _isSwapAlerting = false; // New variable for swap alert state
   Timer? _swapCheckTimer; // Timer for swap polling
+  Timer? _swapTestTimer;
+  int _swapTestCounter = 0;
   DateTime? _swapPauseUntil; // For tracking pause duration
 
   // Settings
@@ -88,6 +90,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       _initTimerForDockIconAnimation();
       _startBatteryMonitoring();
       _startSwapMonitoring(); // Start swap monitoring
+      _startSwapMonitoring_TEST();
     });
   }
 
@@ -126,6 +129,17 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     });
   }
 
+  void _startSwapMonitoring_TEST() {
+    if (kReleaseMode) return;
+    _swapTestTimer = Timer.periodic(Duration(seconds: 1), (timer) async {
+      //_swapTestCounter++;
+      if (_swapTestCounter == 10) {
+        _swapTestCounter = 0;
+        showMacOSNotification("Test", "This is a test");
+      }
+    });
+  }
+
   Future<void> _checkSwapUsage() async {
     if (_isPaused) {
       _stopSwapAudio();
@@ -147,6 +161,9 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           if (!_isSwapAlerting) {
             _playSwapHighPing();
             _isSwapAlerting = true;
+
+            showMacOSNotification("Alarmist Memory Alert",
+                "Your Swap memory usage is more than 2GB. SSD at risk.");
           }
         } else if (_isSwapAlerting && swapMB <= 2000) {
           _stopSwapAudio();
@@ -191,6 +208,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     _snoozeTimer?.cancel();
     _countdownTimer?.cancel();
     _swapCheckTimer?.cancel(); // Clean up swap timer
+    _swapTestTimer?.cancel();
     _batteryStateSubscription?.cancel();
     _alertPlayer.dispose();
     _pingPlayer.dispose();

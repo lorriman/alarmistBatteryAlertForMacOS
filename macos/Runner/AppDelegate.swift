@@ -3,6 +3,7 @@ import Cocoa
 import FlutterMacOS
 import Foundation
 import os.log
+import UserNotifications
 
 
 
@@ -129,6 +130,19 @@ class AppDelegate: FlutterAppDelegate {
                     result(flutterFetchSwapUsage(unit: .megabytes)) // Default case
                 }
 
+        case "showNotification":
+        // Extract arguments
+        guard let args = call.arguments as? [String: String],
+              let title = args["title"],
+              let body = args["body"] else {
+          result(FlutterError(code: "INVALID_ARGUMENTS", message: "Title or body missing", details: nil))
+          return
+        }
+
+        // Call the notification function
+        self.showNotification(title: title, body: body)
+        result(nil) // Success
+
             default:
                 result(FlutterMethodNotImplemented)
             }
@@ -185,6 +199,41 @@ class AppDelegate: FlutterAppDelegate {
 
     func resetDockIcon() {
         NSApplication.shared.applicationIconImage = nil
+    }
+
+    func showNotification(title: String, body: String) {
+        let center = UNUserNotificationCenter.current()
+
+        // Request permission
+        center.requestAuthorization(options: [.alert, .sound]) { granted, error in
+            if let error = error {
+                print("Error requesting authorization: \(error)")
+                return
+            }
+
+            if granted {
+                // Create notification content
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.body = body
+                content.sound = .default
+
+                // Create trigger (immediate)
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.1, repeats: false)
+
+                // Create request
+                let request = UNNotificationRequest(identifier: UUID().uuidString,
+                                                  content: content,
+                                                  trigger: trigger)
+
+                // Schedule notification
+                center.add(request) { error in
+                    if let error = error {
+                        print("Error scheduling notification: \(error)")
+                    }
+                }
+            }
+        }
     }
 
     override func applicationSupportsSecureRestorableState(_: NSApplication) -> Bool {

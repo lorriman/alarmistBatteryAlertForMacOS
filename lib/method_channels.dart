@@ -3,6 +3,18 @@ import 'package:flutter/services.dart';
 
 const platform = MethodChannel('com.example.app/Alarmist');
 
+Future<void> showMacOSNotification(String title, String body) async {
+  try {
+    await platform.invokeMethod('showNotification', {
+      'title': title,
+      'body': body,
+    });
+    print('Notification triggered');
+  } on PlatformException catch (e) {
+    print('Error triggering notification: ${e.message}');
+  }
+}
+
 // Function to show the popover
 Future<void> showMacOSPopover() async {
   try {

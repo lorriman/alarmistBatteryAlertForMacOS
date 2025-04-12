@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXAggregateTarget section */
@@ -33,6 +33,7 @@
 		3745D6522D7CFDE9000CCBA2 /* app_icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 3745D6512D7CFDE9000CCBA2 /* app_icon.png */; };
 		3745D6542D7CFEB3000CCBA2 /* app_icon 2.png in Resources */ = {isa = PBXBuildFile; fileRef = 3745D6532D7CFEB3000CCBA2 /* app_icon 2.png */; };
 		3745D6552D7D16C2000CCBA2 /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
+		37CEF4B42DA9CCD900C09AC1 /* Runner.entitlements.plist in Resources */ = {isa = PBXBuildFile; fileRef = 37CEF4B32DA9CCD900C09AC1 /* Runner.entitlements.plist */; };
 		37CF72E22D7DD55B004FE9DA /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37CF72E12D7DD55B004FE9DA /* StatusBarController.swift */; };
 		37D85D4C2DA2EC1700424ED3 /* swapMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37D85D4B2DA2EC1700424ED3 /* swapMemory.swift */; };
 		F1483B85777EFEFEB675A50C /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78F6316EC03C755422737976 /* Pods_Runner.framework */; };
@@ -92,6 +93,7 @@
 		37083BB92D7EFBEB004D66A2 /* icon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = icon.icns; sourceTree = "<group>"; };
 		3745D6512D7CFDE9000CCBA2 /* app_icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = app_icon.png; sourceTree = "<group>"; };
 		3745D6532D7CFEB3000CCBA2 /* app_icon 2.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "app_icon 2.png"; sourceTree = "<group>"; };
+		37CEF4B32DA9CCD900C09AC1 /* Runner.entitlements.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Runner.entitlements.plist; sourceTree = "<group>"; };
 		37CF72E12D7DD55B004FE9DA /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
 		37D85D4B2DA2EC1700424ED3 /* swapMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = swapMemory.swift; sourceTree = "<group>"; };
 		37D85D4D2DA2ECD600424ED3 /* Flutter Assemble-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Flutter Assemble-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -105,17 +107,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		377EA6312D86201000FB243B /* AnimationIcons */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
-			path = AnimationIcons;
-			sourceTree = "<group>";
-		};
+		377EA6312D86201000FB243B /* AnimationIcons */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AnimationIcons; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -161,6 +153,7 @@
 		33CC10E42044A3C60003C045 = {
 			isa = PBXGroup;
 			children = (
+				37CEF4B32DA9CCD900C09AC1 /* Runner.entitlements.plist */,
 				37D85D4B2DA2EC1700424ED3 /* swapMemory.swift */,
 				37083BB92D7EFBEB004D66A2 /* icon.icns */,
 				37083BB72D7ECBE9004D66A2 /* LaunchAtLogin.entitlements */,
@@ -359,6 +352,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				37083BBA2D7EFBEB004D66A2 /* icon.icns in Resources */,
+				37CEF4B42DA9CCD900C09AC1 /* Runner.entitlements.plist in Resources */,
 				37083BB82D7ECBE9004D66A2 /* LaunchAtLogin.entitlements in Resources */,
 				3745D6542D7CFEB3000CCBA2 /* app_icon 2.png in Resources */,
 				3745D6522D7CFDE9000CCBA2 /* app_icon.png in Resources */,
@@ -378,9 +372,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -622,14 +620,17 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = X683NRG9C7;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.glorenzw.alarmist;
 				PRODUCT_NAME = "Alarmist Battery Alert - profile";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = macosx;
@@ -676,6 +677,7 @@
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				"CODE_SIGN_ENTITLEMENTS[sdk=*]" = "";
 				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
@@ -762,14 +764,17 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = X683NRG9C7;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.glorenzw.alarmist;
 				PRODUCT_NAME = "Alarmist Battery Alert - debug";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = macosx;
@@ -787,14 +792,17 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Release.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = X683NRG9C7;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.glorenzw.alarmist;
 				PRODUCT_NAME = "Alarmist Battery Alert";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = macosx;
