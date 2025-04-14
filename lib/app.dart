@@ -640,7 +640,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       children: [
         _buildThresholdControl(
           pingText: 'pings from 5% before',
-          title: 'High Charge Threshold',
+          title: 'High Charge Limit',
           value: _settingHighChargeLevel,
           pingEnabled: _settingHighPingEnabled,
           onChangedValue: (value) async {
@@ -658,7 +658,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         const SizedBox(height: 30),
         _buildThresholdControl(
           pingText: 'low pings from 5% before',
-          title: 'Low Charge Threshold',
+          title: 'Low Charge Limit',
           value: _settingLowChargeLevel,
           pingEnabled: _settingLowPingEnabled,
           onChangedValue: (value) async {
