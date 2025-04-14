@@ -202,59 +202,67 @@ class AppDelegate: FlutterAppDelegate {
         NSApplication.shared.applicationIconImage = nil
     }
 
-    func showNotification(title: String, body: String, persistent: Bool = false) {
-        let center = UNUserNotificationCenter.current()
+func showNotification(title: String, body: String, persistent: Bool = false) {
+    let center = UNUserNotificationCenter.current()
 
-        // Request permission
-        center.requestAuthorization(options: [.alert, .sound]) { granted, error in
-            if let error = error {
-                print("Error requesting authorization: \(error)")
-                return
+    // Remove all previous notifications from this app
+    center.removeAllDeliveredNotifications()
+    center.removeAllPendingNotificationRequests()
+
+    // If title is "clear", return immediately
+    if title.lowercased() == "clear" {
+        return
+    }
+
+    // Request permission
+    center.requestAuthorization(options: [.alert, .sound]) { granted, error in
+        if let error = error {
+            print("Error requesting authorization: \(error)")
+            return
+        }
+
+        if granted {
+            // Create notification content
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+
+            if persistent {
+                // Configure for persistent notification
+                content.categoryIdentifier = "PERSISTENT_NOTIFICATION"
+                content.userInfo = ["persistent": true] // Optional for identification
             }
 
-            if granted {
-                // Create notification content
-                let content = UNMutableNotificationContent()
-                content.title = title
-                content.body = body
-                content.sound = .default
+            // Create trigger (immediate)
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.1, repeats: false)
 
-                if persistent {
-                    // Configure for persistent notification
-                    content.categoryIdentifier = "PERSISTENT_NOTIFICATION"
-                    content.userInfo = ["persistent": true] // Optional for identification
-                }
+            // Create request
+            let request = UNNotificationRequest(identifier: UUID().uuidString,
+                                                content: content,
+                                                trigger: trigger)
 
-                // Create trigger (immediate)
-                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.1, repeats: false)
+            if persistent {
+                // Register a category for persistent behavior
+                let dismissAction = UNNotificationAction(identifier: "DISMISS_ACTION",
+                                                         title: "Dismiss",
+                                                         options: [.destructive])
+                let category = UNNotificationCategory(identifier: "PERSISTENT_NOTIFICATION",
+                                                      actions: [dismissAction],
+                                                      intentIdentifiers: [],
+                                                      options: [])
+                center.setNotificationCategories([category])
+            }
 
-                // Create request
-                let request = UNNotificationRequest(identifier: UUID().uuidString,
-                                                    content: content,
-                                                    trigger: trigger)
-
-                if persistent {
-                    // Register a category for persistent behavior
-                    let dismissAction = UNNotificationAction(identifier: "DISMISS_ACTION",
-                                                             title: "Dismiss",
-                                                             options: [.destructive])
-                    let category = UNNotificationCategory(identifier: "PERSISTENT_NOTIFICATION",
-                                                          actions: [dismissAction],
-                                                          intentIdentifiers: [],
-                                                          options: [])
-                    center.setNotificationCategories([category])
-                }
-
-                // Schedule notification
-                center.add(request) { error in
-                    if let error = error {
-                        print("Error scheduling notification: \(error)")
-                    }
+            // Schedule notification
+            center.add(request) { error in
+                if let error = error {
+                    print("Error scheduling notification: \(error)")
                 }
             }
         }
     }
-
+}
     override func applicationSupportsSecureRestorableState(_: NSApplication) -> Bool {
         return true
     }

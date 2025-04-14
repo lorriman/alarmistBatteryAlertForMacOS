@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 class BatteryAlertBottomSheet extends StatefulWidget {
   final VoidCallback onPause;
   final VoidCallback onSnooze;
+  final int batteryLevel;
 
   const BatteryAlertBottomSheet({
     super.key,
+    required this.batteryLevel,
     required this.onPause,
     required this.onSnooze,
   });
@@ -158,7 +160,7 @@ class _BatteryAlertBottomSheetState extends State<BatteryAlertBottomSheet>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'battery emergency!',
+                    'battery emergency ${widget.batteryLevel}%!', //todo: this needs ot update
                     style: TextStyle(
                       fontSize: 16,
                       color: subTextColor,

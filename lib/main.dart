@@ -72,6 +72,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CupertinoApp(
+      showPerformanceOverlay: false,
       theme: CupertinoThemeData(
         brightness: MediaQuery.of(context).platformBrightness, // Light or dark
         primaryColor: CupertinoColors.systemPurple,

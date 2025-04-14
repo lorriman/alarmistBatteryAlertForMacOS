@@ -15,6 +15,14 @@ import 'settings_page.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'alert_bottomsheet.dart';
 
+String getFormattedTime() {
+  final now = DateTime.now();
+  final hour = now.hour % 12 == 0 ? 12 : now.hour % 12;
+  final minute = now.minute.toString().padLeft(2, '0');
+  final period = now.hour >= 12 ? 'pm' : 'am';
+  return '$hour:$minute$period';
+}
+
 class BatteryMonitorApp extends StatefulWidget {
   const BatteryMonitorApp({super.key});
 
@@ -162,12 +170,15 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             _playSwapHighPing();
             _isSwapAlerting = true;
 
-            showMacOSNotification("Alarmist Memory Alert",
-                "Your Swap memory usage is more than 2GB. SSD at risk.", false);
+            showMacOSNotification(
+                "Alarmist Memory Alert",
+                "Your Swap memory usage is more than 2GB. SSD at risk. ${getFormattedTime()}",
+                false);
           }
         } else if (_isSwapAlerting && swapMB <= 2000) {
           _stopSwapAudio();
           _isSwapAlerting = false;
+          showMacOSNotification("clear", "", false);
         }
       }
     } catch (e) {
@@ -267,6 +278,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       resetBringToFrontFlags();
       resetMacOSDockIcon();
       resetMacOSStatusBarIcon();
+      showMacOSNotification(
+          "clear", "", false); //adjust notifier to not clear swap notification
       if (ModalRoute.of(context)?.isCurrent == false) {
         Navigator.pop(context);
       }
@@ -295,8 +308,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         _animateIcons = true;
         if (_settingBringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
-          showMacOSNotification("Alarmist Battery Alert",
-              "Your battery is over the limit. Battery life at risk.", false);
+          showMacOSNotification(
+              "Alarmist Battery Alert",
+              "Your battery is over the limit at $_batteryLevel%. Battery life at risk. ${getFormattedTime()}",
+              false);
           _hasShownAlert = true;
           showCupertinoSheet(
             context: context,
@@ -304,6 +319,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               height: 300,
               color: CupertinoTheme.of(context).scaffoldBackgroundColor,
               child: BatteryAlertBottomSheet(
+                batteryLevel: _batteryLevel,
                 onPause: () {
                   setState(() {
                     _isPaused = true;
@@ -343,8 +359,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         _animateIcons = true;
         if (_settingBringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
-          showMacOSNotification("Alarmist Battery Alert",
-              "Your battery is under the limit. Battery life at risk.", false);
+          showMacOSNotification(
+              "Alarmist Battery Alert",
+              "Your battery is under the limit at $_batteryLevel%. Battery life at risk. ${getFormattedTime()}",
+              false);
           _hasShownAlert = true;
           showCupertinoSheet(
             context: context,
@@ -352,6 +370,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
               height: 300,
               color: CupertinoTheme.of(context).scaffoldBackgroundColor,
               child: BatteryAlertBottomSheet(
+                batteryLevel: _batteryLevel,
                 onPause: () {
                   setState(() {
                     _isPaused = true;
