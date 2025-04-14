@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 
 const platform = MethodChannel('com.example.app/Alarmist');
 
-Future<void> showMacOSNotification(String title, String body) async {
+Future<void> showMacOSNotification(
+    String title, String body, bool persistent) async {
   try {
     await platform.invokeMethod('showNotification', {
       'title': title,
       'body': body,
+      'persistent': persistent,
     });
     print('Notification triggered');
   } on PlatformException catch (e) {

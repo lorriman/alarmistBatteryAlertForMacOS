@@ -135,7 +135,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       //_swapTestCounter++;
       if (_swapTestCounter == 10) {
         _swapTestCounter = 0;
-        showMacOSNotification("Test", "This is a test");
+        showMacOSNotification("Test", "This is a test", true);
       }
     });
   }
@@ -163,7 +163,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             _isSwapAlerting = true;
 
             showMacOSNotification("Alarmist Memory Alert",
-                "Your Swap memory usage is more than 2GB. SSD at risk.");
+                "Your Swap memory usage is more than 2GB. SSD at risk.", false);
           }
         } else if (_isSwapAlerting && swapMB <= 2000) {
           _stopSwapAudio();
@@ -295,6 +295,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         _animateIcons = true;
         if (_settingBringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
+          showMacOSNotification("Alarmist Battery Alert",
+              "Your battery is over the limit. Battery life at risk.", false);
           _hasShownAlert = true;
           showCupertinoSheet(
             context: context,
@@ -341,6 +343,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         _animateIcons = true;
         if (_settingBringToFrontOnAlert && !_hasShownAlert) {
           _bringToFront();
+          showMacOSNotification("Alarmist Battery Alert",
+              "Your battery is under the limit. Battery life at risk.", false);
           _hasShownAlert = true;
           showCupertinoSheet(
             context: context,

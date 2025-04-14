@@ -130,18 +130,19 @@ class AppDelegate: FlutterAppDelegate {
                     result(flutterFetchSwapUsage(unit: .megabytes)) // Default case
                 }
 
-        case "showNotification":
-        // Extract arguments
-        guard let args = call.arguments as? [String: String],
-              let title = args["title"],
-              let body = args["body"] else {
-          result(FlutterError(code: "INVALID_ARGUMENTS", message: "Title or body missing", details: nil))
-          return
-        }
+       case "showNotification":
+           // Extract arguments
+           guard let args = call.arguments as? [String: Any],
+                 let title = args["title"] as? String,
+                 let body = args["body"] as? String,
+                 let persistent = args["persistent"] as? Bool else {
+               result(FlutterError(code: "INVALID_ARGUMENTS", message: "Title, body, or persistent missing", details: nil))
+               return
+           }
 
-        // Call the notification function
-        self.showNotification(title: title, body: body)
-        result(nil) // Success
+           // Call the notification function
+           self.showNotification(title: title, body: body, persistent: persistent)
+           result(nil) // Success
 
             default:
                 result(FlutterMethodNotImplemented)
@@ -201,7 +202,7 @@ class AppDelegate: FlutterAppDelegate {
         NSApplication.shared.applicationIconImage = nil
     }
 
-    func showNotification(title: String, body: String) {
+    func showNotification(title: String, body: String, persistent: Bool = false) {
         let center = UNUserNotificationCenter.current()
 
         // Request permission
@@ -218,13 +219,31 @@ class AppDelegate: FlutterAppDelegate {
                 content.body = body
                 content.sound = .default
 
+                if persistent {
+                    // Configure for persistent notification
+                    content.categoryIdentifier = "PERSISTENT_NOTIFICATION"
+                    content.userInfo = ["persistent": true] // Optional for identification
+                }
+
                 // Create trigger (immediate)
                 let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.1, repeats: false)
 
                 // Create request
                 let request = UNNotificationRequest(identifier: UUID().uuidString,
-                                                  content: content,
-                                                  trigger: trigger)
+                                                    content: content,
+                                                    trigger: trigger)
+
+                if persistent {
+                    // Register a category for persistent behavior
+                    let dismissAction = UNNotificationAction(identifier: "DISMISS_ACTION",
+                                                             title: "Dismiss",
+                                                             options: [.destructive])
+                    let category = UNNotificationCategory(identifier: "PERSISTENT_NOTIFICATION",
+                                                          actions: [dismissAction],
+                                                          intentIdentifiers: [],
+                                                          options: [])
+                    center.setNotificationCategories([category])
+                }
 
                 // Schedule notification
                 center.add(request) { error in
