@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:alarmist_battery_alert/method_channels.dart';
+import 'package:alarmist_battery_alert/settings_switch.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' as material;
@@ -323,90 +324,45 @@ class _SettingsPageState extends State<SettingsPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Bring to front',
-                                    style:
-                                        Theme.of(context).textTheme.titleMedium,
-                                  ),
-                                  CupertinoSwitch(
-                                    value: _bringToFrontOnAlert,
-                                    onChanged: (value) async {
-                                      setState(() {
-                                        _bringToFrontOnAlert = value;
-                                        if (!_bringToFrontOnAlert) {
-                                          p(
-                                              'CupSwitch _brinttoFrontOnAlert',
-                                              '_removeFromDock',
-                                              _removeFromDock);
-                                          _removeFromDock = false;
-                                        }
-                                      });
-                                      await _saveSettings();
-                                      p('CupSwitch _brinttoFrontOnAlert',
-                                          '_removeFromDock', _removeFromDock);
-                                    },
-                                    activeTrackColor:
-                                        CupertinoTheme.of(context).primaryColor,
-                                  ),
-                                ],
+                              SettingsSwitchLine(
+                                title: 'Bring to front',
+                                tooltipMessage:
+                                    "app comes to the front on alert",
+                                iconSize: 15,
+                                initialValue: _bringToFrontOnAlert,
+                                onValueChanged: (value) {
+                                  _bringToFrontOnAlert = value;
+                                  if (!_bringToFrontOnAlert) {
+                                    _removeFromDock = false;
+                                  }
+                                },
+                                saveSettings: _saveSettings,
                               ),
                               const SizedBox(height: _boxGap),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Warning pings',
-                                    style:
-                                        Theme.of(context).textTheme.titleMedium,
-                                  ),
-                                  CupertinoSwitch(
-                                    value: _warningPings,
-                                    onChanged: (val) async {
-                                      setState(() {
-                                        _warningPings = val;
-                                      });
-                                      await _saveSettings();
-                                    },
-                                    activeTrackColor:
-                                        CupertinoTheme.of(context).primaryColor,
-                                  ),
-                                ],
+                              SettingsSwitchLine(
+                                title: 'Warning pings',
+                                tooltipMessage:
+                                    'Enable or disable warning pings',
+                                iconSize: 15,
+                                initialValue: _warningPings,
+                                onValueChanged: (value) {
+                                  _warningPings = value;
+                                },
+                                saveSettings: _saveSettings,
                               ),
                               const SizedBox(height: _boxGap),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Remove from Dock',
-                                    style:
-                                        Theme.of(context).textTheme.titleMedium,
-                                  ),
-                                  CupertinoSwitch(
-                                    value: _removeFromDock,
-                                    onChanged: (value) async {
-                                      var p = print;
-                                      final str = 'CupertinoSwitch - setting';
-                                      p('$str _removeFromDock: value:$value');
-                                      setState(() {
-                                        _removeFromDock = value;
-                                        if (_removeFromDock) {
-                                          _bringToFrontOnAlert = true;
-                                          p('$str _removeFromDock: _bringToFrontOnAlert:$_bringToFrontOnAlert');
-                                        }
-                                        p('$str _removeFromDock: _removeFromDock:$_removeFromDock');
-                                      });
-                                      await _saveSettings();
-                                    },
-                                    activeTrackColor:
-                                        CupertinoTheme.of(context).primaryColor,
-                                  ),
-                                ],
+                              SettingsSwitchLine(
+                                title: 'Remove from Dock',
+                                tooltipMessage: 'Remove app from dock',
+                                iconSize: 15,
+                                initialValue: _removeFromDock,
+                                onValueChanged: (value) {
+                                  _removeFromDock = value;
+                                  if (_removeFromDock) {
+                                    _bringToFrontOnAlert = true;
+                                  }
+                                },
+                                saveSettings: _saveSettings,
                               ),
                             ],
                           ),
