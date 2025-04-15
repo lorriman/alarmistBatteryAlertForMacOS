@@ -486,9 +486,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
             children: [
               CupertinoButton(
                 padding: EdgeInsets.zero,
-                child: Icon(
-                  CupertinoIcons.power,
-                  color: CupertinoColors.systemRed,
+                child: Tooltip(
+                  message: 'Quit',
+                  child: Icon(
+                    CupertinoIcons.power,
+                    color: CupertinoColors.systemRed,
+                  ),
                 ),
                 onPressed: () => exit(0),
               ),
@@ -654,7 +657,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       children: [
         _buildThresholdControl(
           pingText: 'pings from 5% before',
-          title: 'High Charge Limit',
+          title: 'High Charge Alert',
           value: _settingHighChargeLevel,
           pingEnabled: _settingHighPingEnabled,
           onChangedValue: (value) async {
@@ -672,7 +675,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         const SizedBox(height: 30),
         _buildThresholdControl(
           pingText: 'low pings from 5% before',
-          title: 'Low Charge Limit',
+          title: 'Low Charge Alert',
           value: _settingLowChargeLevel,
           pingEnabled: _settingLowPingEnabled,
           onChangedValue: (value) async {
