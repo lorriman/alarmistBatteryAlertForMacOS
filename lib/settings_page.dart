@@ -327,7 +327,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               SettingsSwitchLine(
                                 title: 'Bring to front',
                                 tooltipMessage:
-                                    "app comes to the front on alert",
+                                    "App comes to the front on alert",
                                 iconSize: 15,
                                 initialValue: _bringToFrontOnAlert,
                                 onValueChanged: (value) {
@@ -342,7 +342,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               SettingsSwitchLine(
                                 title: 'Warning pings',
                                 tooltipMessage:
-                                    'Enable or disable warning pings',
+                                    'Warning pings begin 2% before limit',
                                 iconSize: 15,
                                 initialValue: _warningPings,
                                 onValueChanged: (value) {
@@ -353,7 +353,8 @@ class _SettingsPageState extends State<SettingsPage> {
                               const SizedBox(height: _boxGap),
                               SettingsSwitchLine(
                                 title: 'Remove from Dock',
-                                tooltipMessage: 'Remove app from dock',
+                                tooltipMessage:
+                                    "Remove app's icon from the MacOs dock",
                                 iconSize: 15,
                                 initialValue: _removeFromDock,
                                 onValueChanged: (value) {
