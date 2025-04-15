@@ -42,10 +42,11 @@ class _SettingsSwitchLineState extends State<SettingsSwitchLine> {
       children: [
         Text(
           widget.title,
-          style: cupertinoTheme.textTheme.textStyle.copyWith(
+          style: cupertinoTheme.textTheme.navTitleTextStyle,
+          /*textStyle.copyWith(
             fontSize: 16, // Customize as needed to match titleMedium
             fontWeight: FontWeight.w500,
-          ),
+          ),*/
         ),
         if (widget.tooltipMessage != null && widget.iconSize != null)
           Padding(
