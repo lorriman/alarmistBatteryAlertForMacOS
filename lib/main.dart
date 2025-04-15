@@ -19,8 +19,8 @@ void main() async {
   // Window manager setup
 
   if (UniversalPlatform.isDesktop) {
-    /*
     await windowManager.ensureInitialized();
+    /*
     //sleep(Duration(seconds: 2));
     WindowOptions windowOptions = const WindowOptions(
       size: Size(360, 650),

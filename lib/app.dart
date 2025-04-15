@@ -482,13 +482,27 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         backgroundColor: CupertinoTheme.of(context).scaffoldBackgroundColor,
         navigationBar: CupertinoNavigationBar(
           backgroundColor: CupertinoTheme.of(context).barBackgroundColor,
-          leading: CupertinoButton(
-            padding: EdgeInsets.zero,
-            child: Icon(
-              CupertinoIcons.power,
-              color: CupertinoColors.systemRed,
-            ),
-            onPressed: () => exit(0),
+          leading: Row(
+            children: [
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                child: Icon(
+                  CupertinoIcons.power,
+                  color: CupertinoColors.systemRed,
+                ),
+                onPressed: () => exit(0),
+              ),
+              CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  child: Tooltip(
+                    message: 'Minimize to statusbar',
+                    child: Icon(
+                      CupertinoIcons.minus,
+                      color: CupertinoColors.systemGreen,
+                    ),
+                  ),
+                  onPressed: () => windowManager.hide()),
+            ],
           ),
           middle: GestureDetector(
             onDoubleTap: () {
