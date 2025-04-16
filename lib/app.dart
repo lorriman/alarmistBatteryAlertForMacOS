@@ -239,6 +239,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     _settingPingsEnabled = prefs.getBool('warning_pings') ?? false;
     _settingRemoveFromDock = prefs.getBool('remove_from_dock') ?? false;
     _settingBringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
+    p('MainView _loadSettings', '_settingPingsEnabled', _settingPingsEnabled);
   }
 
   _doSettings() async {
@@ -350,6 +351,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           _batteryLevel < _settingHighChargeLevel &&
           delta > 0) {
         _playHighPing();
+        showMacOSNotification(
+            "Alarmist Battery Alert",
+            "Battery near the limit at $_batteryLevel%.  ${getFormattedTime()}",
+            false);
       } else {
         _stopAudio();
       }
@@ -401,6 +406,10 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
           _batteryLevel > _settingLowChargeLevel &&
           delta < 0) {
         _playLowPing();
+        showMacOSNotification(
+            "Alarmist Battery Alert",
+            "Battery near the limit at $_batteryLevel%.  ${getFormattedTime()}",
+            false);
       } else {
         _stopAudio();
       }
@@ -540,6 +549,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
                       _playLowChargeAudio(loop: false, test: true),
                   onSavedNewSettings: () async {
                     await _loadSettings();
+
                     await _doSettings();
                   },
                 ),

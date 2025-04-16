@@ -59,12 +59,12 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _removeFromDock = true;
   bool _warningPings = false;
 
-  PackageInfo? versionInfo = null;
+  PackageInfo? _versionInfo = null;
 
   @override
   void initState() {
     super.initState();
-    _loadSettings();
+    //_loadingSettings = _loadSettings();
     _setupAudioPlayerListeners();
     platform.setMethodCallHandler((call) async {
       switch (call.method) {
@@ -78,7 +78,7 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     });
     PackageInfo.fromPlatform().then((result) {
-      versionInfo = result;
+      _versionInfo = result;
     });
   }
 
@@ -104,19 +104,20 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
-  Future<void> _loadSettings() async {
+  Future<bool> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    if (mounted)
-      setState(() {
-        _highChargePath = prefs.getString('high_charge_path');
-        _lowChargePath = prefs.getString('low_charge_path');
-        _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
-        _bringToFrontOnWarning =
-            prefs.getBool('bring_to_front_warning') ?? true;
-        _removeFromDock = prefs.getBool('remove_from_dock') ?? false;
-        p('Settings _loadSettings', '_removeFromDock', _removeFromDock);
-        _warningPings = prefs.getBool('warning_pings') ?? false;
-      });
+    //if (mounted)
+    //setState(() {
+    _highChargePath = prefs.getString('high_charge_path');
+    _lowChargePath = prefs.getString('low_charge_path');
+    _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
+    _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? true;
+    _removeFromDock = prefs.getBool('remove_from_dock') ?? false;
+    //p('Settings _loadSettings', '_removeFromDock', _removeFromDock);
+    _warningPings = prefs.getBool('warning_pings') ?? false;
+    p('Settings _loadSettings', '_warningPings', _warningPings);
+    //});
+    return true;
   }
 
   Future<void> _saveSettings() async {
@@ -126,7 +127,8 @@ class _SettingsPageState extends State<SettingsPage> {
     await prefs.setBool('remove_from_dock', _removeFromDock);
     p('Settings _saveSettings', '_removeFromDock', _removeFromDock);
     await prefs.setBool('warning_pings', _warningPings);
-    widget.onSavedNewSettings();
+    p('Settings _saveSettings', '_warningPings', _warningPings);
+    await widget.onSavedNewSettings();
   }
 
   Future<void> _selectAudioFile(
@@ -258,6 +260,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    p("build", "_warningPings", _warningPings);
     return Theme(
       data: material.Theme.of(context).brightness == material.Brightness.dark
           ? _darkTheme()
@@ -271,186 +274,196 @@ class _SettingsPageState extends State<SettingsPage> {
             style: CupertinoTheme.of(context).textTheme.navTitleTextStyle,
           ),
         ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(_padding),
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        /*
-                        _buildAudioSelector(
-                          title: "High Charge Sound",
-                          filePath: _highChargePath,
-                          isPlaying: _isHighChargePlaying,
-                          onSelect: () => _selectAudioFile(
-                            'high_charge_path',
-                            widget.onHighChargePathChanged,
-                          ),
-                          onPlayPause: () => _playAudio(
-                              _highChargePath, _highChargePlayer, true),
-                          onReset: () => _resetAudioFile(
-                            'high_charge_path',
-                            widget.onHighChargePathChanged,
-                          ),
-                        ),
-                        const SizedBox(height: _boxGap),
-                        _buildAudioSelector(
-                          title: "Low Charge Sound",
-                          filePath: _lowChargePath,
-                          isPlaying: _isLowChargePlaying,
-                          onSelect: () => _selectAudioFile(
-                            'low_charge_path',
-                            widget.onLowChargePathChanged,
-                          ),
-                          onPlayPause: () => _playAudio(
-                              _lowChargePath, _lowChargePlayer, false),
-                          onReset: () => _resetAudioFile(
-                            'low_charge_path',
-                            widget.onLowChargePathChanged,
-                          ),
-                        ),
-                        const SizedBox(height: _boxGap),
-                        */
-                        Container(
-                          decoration: BoxDecoration(
-                            color:
-                                CupertinoTheme.of(context).barBackgroundColor,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.all(_padding),
+        child: FutureBuilder<bool>(
+            future: _loadSettings(),
+            builder: (BuildContext context, AsyncSnapshot snapshot) {
+              p("FutureBuilder", "snapshot", snapshot.hasData);
+              return SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(_padding),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SettingsSwitchLine(
-                                title: 'Bring to front',
-                                tooltipMessage:
-                                    "App comes to the front on alert",
-                                iconSize: 15,
-                                initialValue: _bringToFrontOnAlert,
-                                onValueChanged: (value) {
-                                  _bringToFrontOnAlert = value;
-                                  if (!_bringToFrontOnAlert) {
-                                    _removeFromDock = false;
-                                  }
-                                },
-                                saveSettings: _saveSettings,
+                              /*
+                            _buildAudioSelector(
+                              title: "High Charge Sound",
+                              filePath: _highChargePath,
+                              isPlaying: _isHighChargePlaying,
+                              onSelect: () => _selectAudioFile(
+                                'high_charge_path',
+                                widget.onHighChargePathChanged,
+                              ),
+                              onPlayPause: () => _playAudio(
+                                  _highChargePath, _highChargePlayer, true),
+                              onReset: () => _resetAudioFile(
+                                'high_charge_path',
+                                widget.onHighChargePathChanged,
+                              ),
+                            ),
+                            const SizedBox(height: _boxGap),
+                            _buildAudioSelector(
+                              title: "Low Charge Sound",
+                              filePath: _lowChargePath,
+                              isPlaying: _isLowChargePlaying,
+                              onSelect: () => _selectAudioFile(
+                                'low_charge_path',
+                                widget.onLowChargePathChanged,
+                              ),
+                              onPlayPause: () => _playAudio(
+                                  _lowChargePath, _lowChargePlayer, false),
+                              onReset: () => _resetAudioFile(
+                                'low_charge_path',
+                                widget.onLowChargePathChanged,
+                              ),
+                            ),
+                            const SizedBox(height: _boxGap),
+                            */
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: CupertinoTheme.of(context)
+                                      .barBackgroundColor,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.all(_padding),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SettingsSwitchLine(
+                                      title: 'Bring to front',
+                                      tooltipMessage:
+                                          "App comes to the front on alert",
+                                      iconSize: 15,
+                                      value: _bringToFrontOnAlert,
+                                      onValueChanged: (value) {
+                                        setState(() {
+                                          _bringToFrontOnAlert = value;
+                                        });
+                                        _saveSettings();
+                                      },
+                                    ),
+                                    const SizedBox(height: _boxGap),
+                                    SettingsSwitchLine(
+                                      title: 'Warning pings',
+                                      tooltipMessage:
+                                          'Warning pings begin 2% before alert',
+                                      iconSize: 15,
+                                      value: _warningPings,
+                                      onValueChanged: (value) {
+                                        setState(() {
+                                          _warningPings = value;
+                                        });
+                                        p("SettingsSwitchLine", "_warningPings",
+                                            _warningPings);
+                                        _saveSettings();
+                                      },
+                                    ),
+                                    const SizedBox(height: _boxGap),
+                                    SettingsSwitchLine(
+                                      title: 'Remove from Dock',
+                                      tooltipMessage:
+                                          "Remove app's icon from the system dock",
+                                      iconSize: 15,
+                                      value: _removeFromDock,
+                                      onValueChanged: (value) {
+                                        setState(() {
+                                          _removeFromDock = value;
+                                        });
+                                        _saveSettings();
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                               const SizedBox(height: _boxGap),
-                              SettingsSwitchLine(
-                                title: 'Warning pings',
-                                tooltipMessage:
-                                    'Warning pings begin 2% before limit',
-                                iconSize: 15,
-                                initialValue: _warningPings,
-                                onValueChanged: (value) {
-                                  _warningPings = value;
-                                },
-                                saveSettings: _saveSettings,
-                              ),
-                              const SizedBox(height: _boxGap),
-                              SettingsSwitchLine(
-                                title: 'Remove from Dock',
-                                tooltipMessage:
-                                    "Remove app's icon from the MacOs dock",
-                                iconSize: 15,
-                                initialValue: _removeFromDock,
-                                onValueChanged: (value) {
-                                  _removeFromDock = value;
-                                  if (_removeFromDock) {
-                                    _bringToFrontOnAlert = true;
-                                  }
-                                },
-                                saveSettings: _saveSettings,
-                              ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: _boxGap),
-                      ],
-                    ),
+                      ),
+                      Column(
+                        children: [
+                          GestureDetector(
+                            onDoubleTap: () async {
+                              String contents = '';
+                              try {
+                                final String filePath =
+                                    await getLogFilePath() ?? '';
+                                if (filePath == '') {
+                                  contents = 'could not get log file path';
+                                } else {
+                                  final file = File(filePath);
+                                  contents = await file.readAsString();
+                                }
+                              } catch (e) {
+                                print('Error reading file: $e');
+                              }
+
+                              showCupertinoSheet(
+                                context: context,
+                                pageBuilder: (context) =>
+                                    ErrorLogWidget(errorLogText: contents),
+                              );
+                            },
+                            child: Text(
+                              'Version ${_versionInfo?.version.toString() ?? ''} +${_versionInfo?.buildNumber ?? ''}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: CupertinoTheme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? CupertinoColors.systemGrey2
+                                    : CupertinoColors.systemGrey,
+                                fontWeight: FontWeight.w400,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              GestureDetector(
+                                onTap: _showAboutDialog,
+                                child: Text(
+                                  'About',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color:
+                                        CupertinoTheme.of(context).primaryColor,
+                                    fontWeight: FontWeight.w600,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor:
+                                        CupertinoTheme.of(context).primaryColor,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 24),
+                              GestureDetector(
+                                onTap: _showLicensesDialog,
+                                child: Text(
+                                  'Licenses',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color:
+                                        CupertinoTheme.of(context).primaryColor,
+                                    fontWeight: FontWeight.w600,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor:
+                                        CupertinoTheme.of(context).primaryColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                Column(
-                  children: [
-                    GestureDetector(
-                      onDoubleTap: () async {
-                        String contents = '';
-                        try {
-                          final String filePath = await getLogFilePath() ?? '';
-                          if (filePath == '') {
-                            contents = 'could not get log file path';
-                          } else {
-                            final file = File(filePath);
-                            contents = await file.readAsString();
-                          }
-                        } catch (e) {
-                          print('Error reading file: $e');
-                        }
-
-                        showCupertinoSheet(
-                          context: context,
-                          pageBuilder: (context) =>
-                              ErrorLogWidget(errorLogText: contents),
-                        );
-                      },
-                      child: Text(
-                        'Version ${versionInfo?.version.toString() ?? ''} +${versionInfo?.buildNumber ?? ''}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: CupertinoTheme.of(context).brightness ==
-                                  Brightness.dark
-                              ? CupertinoColors.systemGrey2
-                              : CupertinoColors.systemGrey,
-                          fontWeight: FontWeight.w400,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        GestureDetector(
-                          onTap: _showAboutDialog,
-                          child: Text(
-                            'About',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: CupertinoTheme.of(context).primaryColor,
-                              fontWeight: FontWeight.w600,
-                              decoration: TextDecoration.underline,
-                              decorationColor:
-                                  CupertinoTheme.of(context).primaryColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 24),
-                        GestureDetector(
-                          onTap: _showLicensesDialog,
-                          child: Text(
-                            'Licenses',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: CupertinoTheme.of(context).primaryColor,
-                              fontWeight: FontWeight.w600,
-                              decoration: TextDecoration.underline,
-                              decorationColor:
-                                  CupertinoTheme.of(context).primaryColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+              );
+            }),
       ),
     );
   }
