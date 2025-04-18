@@ -68,7 +68,7 @@ class AppDelegate: FlutterAppDelegate {
             if self.statusBarController == nil {
                 logToFile("Error: Status bar item button is nil")
             } else {
-                // retired this is a hack to get the launch window to appear near the status item
+                // retired: this is a hack to get the launch window to appear near the status item
                 self.statusBarController?.showPopover(self)
                 //self.statusBarController?.hidePopover(self)
                 //self.statusBarController?.showPopover(self)

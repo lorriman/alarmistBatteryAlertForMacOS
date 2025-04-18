@@ -78,7 +78,9 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     });
     PackageInfo.fromPlatform().then((result) {
-      _versionInfo = result;
+      setState(() {
+        _versionInfo = result;
+      });
     });
   }
 
@@ -106,17 +108,12 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<bool> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    //if (mounted)
-    //setState(() {
     _highChargePath = prefs.getString('high_charge_path');
     _lowChargePath = prefs.getString('low_charge_path');
     _bringToFrontOnAlert = prefs.getBool('bring_to_front_alert') ?? true;
     _bringToFrontOnWarning = prefs.getBool('bring_to_front_warning') ?? true;
     _removeFromDock = prefs.getBool('remove_from_dock') ?? false;
-    //p('Settings _loadSettings', '_removeFromDock', _removeFromDock);
     _warningPings = prefs.getBool('warning_pings') ?? false;
-    p('Settings _loadSettings', '_warningPings', _warningPings);
-    //});
     return true;
   }
 
@@ -125,9 +122,7 @@ class _SettingsPageState extends State<SettingsPage> {
     await prefs.setBool('bring_to_front_alert', _bringToFrontOnAlert);
     await prefs.setBool('bring_to_front_warning', _bringToFrontOnWarning);
     await prefs.setBool('remove_from_dock', _removeFromDock);
-    p('Settings _saveSettings', '_removeFromDock', _removeFromDock);
     await prefs.setBool('warning_pings', _warningPings);
-    p('Settings _saveSettings', '_warningPings', _warningPings);
     await widget.onSavedNewSettings();
   }
 
@@ -355,8 +350,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                         setState(() {
                                           _warningPings = value;
                                         });
-                                        p("SettingsSwitchLine", "_warningPings",
-                                            _warningPings);
                                         _saveSettings();
                                       },
                                     ),
