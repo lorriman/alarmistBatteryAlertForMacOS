@@ -4,7 +4,9 @@
 - [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
 - [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
 
-MacOS notification of virtual memory
+~~MacOS notification of virtual memory~~
+
+todo: reduce icon animation cpu load (probably by reducing image sizes?)
 
 Ideas:  Your laptop will overcharge in T minus 10 seconds.....your laptop has overcharged, you have failed the test.
 
