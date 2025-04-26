@@ -93,7 +93,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
 
     _loadSettings().then((_) {
       _doSettings();
-      _initPausebuttonAnimators();
+      _initPauseButtonAnimators();
       _initTimerForStatusBarIconAnimation();
       _initTimerForDockIconAnimation();
       _startBatteryMonitoring();
@@ -102,11 +102,11 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     });
   }
 
-  void _initPausebuttonAnimators() {
+  void _initPauseButtonAnimators() {
     _sweepController = AnimationController(
       duration: const Duration(milliseconds: 1500),
       vsync: this,
-    )..repeat();
+    );
 
     _sweepAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
@@ -114,6 +114,21 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
         curve: Curves.easeInOut,
       ),
     );
+  }
+
+  // Start animation when needed (e.g., when the pause button is visible)
+  void startPauseButtonAnimation() {
+    if (!_sweepController.isAnimating) {
+      _sweepController.repeat();
+    }
+  }
+
+// Stop animation when not needed (e.g., when the pause button is hidden)
+  void stopPauseButtonAnimation() {
+    if (_sweepController.isAnimating) {
+      _sweepController.stop();
+      _sweepController.reset(); // Optional: reset to initial state
+    }
   }
 
   _initTimerForStatusBarIconAnimation() {
@@ -158,9 +173,12 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
       final result = await platform.invokeMethod('getSwapUsage');
       if (result is Map) {
         final double swapMB = (result['amount'] as int) / (1024 * 1024);
-        setState(() {
-          _swapUsageMB = swapMB;
-        });
+        if (swapMB != _swapUsageMB) {
+          setState(() {
+            print('_checkSwapUsage');
+            _swapUsageMB = swapMB;
+          });
+        }
 
         // Check if swap exceeds 500MB and handle alerting
         if (swapMB > 2000 &&
@@ -427,7 +445,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
-    if (mounted && !test) setState(() => _isAlerting = true);
+    if (mounted && !test) setState(() => setAlerting(true));
   }
 
   Future<void> _playLowChargeAudio(
@@ -441,7 +459,7 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
     else
       await _alertPlayer.setReleaseMode(ReleaseMode.stop);
     await _alertPlayer.resume();
-    if (mounted && !test) setState(() => _isAlerting = true);
+    if (mounted && !test) setState(() => setAlerting(true));
   }
 
   Future<void> _bringToFront() async {
@@ -461,7 +479,15 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   Future<void> _stopAudio() async {
     await _alertPlayer.stop();
     await _pingPlayer.stop();
-    if (mounted) setState(() => _isAlerting = false);
+    if (mounted) setState(() => setAlerting(false));
+  }
+
+  setAlerting(bool value) {
+    _isAlerting = value;
+    if (_isAlerting)
+      startPauseButtonAnimation();
+    else
+      stopPauseButtonAnimation();
   }
 
   @override
@@ -481,8 +507,8 @@ class _BatteryMonitorAppState extends State<BatteryMonitorApp>
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
+    print('mainview building');
     return Theme(
       data: material.Theme.of(context).brightness == material.Brightness.dark
           ? _darkTheme()
